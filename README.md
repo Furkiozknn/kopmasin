@@ -1,0 +1,61 @@
+# Kopmasın!
+
+İki küçük çekici bir halatla bağlı: halat gerilince çeker, koparsa son kontrol noktasına dönersiniz.
+Üstten görünümlü, dokuz kısa bölümlük bir oyuncak şantiye. İki kişi aynı klavyede ya da tek kişi yardımcı arabayla.
+
+Two little tow trucks tied together by one rope: it pulls when it goes taut, and if it snaps you are back at
+the last checkpoint. A top-down co-op puzzle-driving game with nine short levels. Two players on one keyboard,
+or solo with a helper truck. Made with Godot 4.
+
+**Oyna / Play:** https://furkiozknn.github.io/kopmasin/ · [itch.io](https://furkiozknn.itch.io/kopmasin)
+
+![Kopmasın!](yayin-gorsel/afis.png)
+
+## Nasıl oynanır
+
+- İki araba da bitiş bayrağına girince bölüm biter. Halat gevşekken serbestsiniz; gerilince öteki arabayı çeker.
+- **Halat fazla gerilirse kopar.** Kimin çektiği ekrana yazılır; bölüm sonunda kim kaç kez kopardı görünür.
+- Çukurda halat gerginse ve arkadaşın yoldaysa araba sarkar; arkadaşın seni tutar. Halat gevşekse düşersin.
+- Kasaları araba iter, gergin halat süpürür. Çukura düşen kasa çukuru doldurur, plakaya giren kasa kapıyı açar.
+- Her bölümde üç yıldız: bitirmek, süre hedefi, bütün cıvatalar.
+
+## Kontroller
+
+| Eylem | İki kişi | Tek kişi |
+|---|---|---|
+| Sür | 1. oyuncu W A S D, 2. oyuncu yön tuşları | W A S D ya da yön tuşları |
+| Yardımcıyı frene al (çapa) | | Boşluk |
+| Araba değiştir | | Tab |
+| Bölümü baştan | R | R |
+| Duraklat | Esc | Esc |
+
+A ve D arabayı kendi yönüne göre sola ve sağa çevirir. Menüler fareyle de kullanılır.
+
+## Yerelde çalıştırma
+
+Godot 4.7 ile proje klasörünü aç ve çalıştır. Mantık testleri:
+
+```
+godot --headless --path . -s res://testler/calistir.gd
+```
+
+## Yapı
+
+- `mantik/`: kurallar (halat, çukur, kasa, plaka), bölüm verisi, yardımcı sürücü; görünümden bağımsız
+- `gorunum/`: çizim, kamera, arayüz, kodla üretilen ses
+- `ana.gd`: girdi, döngü, kayıt
+- `testler/`: mantık doğrulamaları, bölümleri botla oynatma, oyuncu profilleri
+- `DURUM.md`: durum, `DEGERLENDIRME.md`: değerlendirme, `REKABET.md`: rakip incelemesi
+
+## Bilinen eksikler
+
+Prototip. Dokuz bölüm var (ilk oynayış yaklaşık 10-15 dakika), müzik yok, halat duvara sarılmıyor, çevrimiçi yok.
+Gerçek iki oyuncuyla ve telefonda denenmedi.
+
+## Sürüm
+
+- `v0.1.0`: ilk sürüm. Dokuz bölüm, aynı klavyede iki kişi, yardımcılı tek kişi.
+
+## Lisans
+
+MIT. Bkz. [LICENSE](LICENSE).

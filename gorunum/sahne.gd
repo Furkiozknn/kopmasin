@@ -1,0 +1,561 @@
+extends Node2D
+## Dünya çizimi: zemin, engeller, halat, arabalar, toz ve iz, olay efektleri. Kamera iki arabayı birlikte tutar.
+
+var dunya: Dunya
+var kamera := Camera2D.new()
+var zaman := 0.0
+var sabit_zoom := 0.0
+var yazilar_acik := true
+var etiketler: Array = ["1", "2"] # arabaların üstündeki küçük etiket
+var _font: Font
+var _parca: Array = [] # {p, v, omur, ilk, tur, renk, boy}
+var _izler: Array = [] # [p0, p1, yas]
+var _son_teker: Array = [[], []]
+var _yazilar: Array = [] # {p, metin, renk, omur}
+var _dusen: Array = [] # {p, a, i, t}
+var _halat_yan := 1.0
+var _sarsinti := 0.0
+var _lekeler: Array = []
+var _toz_t: Array = [0.0, 0.0]
+
+
+func _ready() -> void:
+	_font = ThemeDB.fallback_font
+	add_child(kamera)
+	kamera.enabled = true
+	kamera.position_smoothing_enabled = false
+
+
+func kur(d: Dunya) -> void:
+	dunya = d
+	_parca = []
+	_izler = []
+	_yazilar = []
+	_dusen = []
+	_son_teker = [[], []]
+	var r := RandomNumberGenerator.new()
+	r.seed = 77 + d.bolum_no * 13
+	_lekeler = []
+	var b: Array = d.bolum["boyut"]
+	for k in 26:
+		_lekeler.append([Vector2(r.randf_range(40, b[0] - 40), r.randf_range(40, b[1] - 40)), r.randf_range(18, 60), r.randf_range(0.25, 0.6)])
+	kamera.position = _hedef()
+	kamera.zoom = Vector2.ONE * _zoom()
+	queue_redraw()
+
+
+func _zoom() -> float:
+	if sabit_zoom > 0.0:
+		return sabit_zoom
+	var ekran := get_viewport_rect().size
+	# Küçük pencerede de iki araba ve çevresi okunur kalsın.
+	return clampf(ekran.y / 540.0, 1.0, 1.6)
+
+
+func _hedef() -> Vector2:
+	var a: Vector2 = dunya.arabalar[0]["p"]
+	var b: Vector2 = dunya.arabalar[1]["p"]
+	var v: Vector2 = ((dunya.arabalar[0]["v"] as Vector2) + (dunya.arabalar[1]["v"] as Vector2)) * 0.5
+	return (a + b) * 0.5 + v * 0.45
+
+
+func sars(g: float) -> void:
+	_sarsinti = maxf(_sarsinti, g)
+
+
+func ani_kamera() -> void:
+	kamera.position = _hedef()
+
+
+func guncelle(dt: float) -> void:
+	zaman += dt
+	if dunya == null:
+		return
+	var h := _hedef()
+	kamera.position = kamera.position.lerp(h, 1.0 - exp(-4.0 * dt))
+	kamera.zoom = kamera.zoom.lerp(Vector2.ONE * _zoom(), 1.0 - exp(-3.0 * dt))
+	_sarsinti = maxf(0.0, _sarsinti - dt * 18.0)
+	kamera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _sarsinti
+	for p: Dictionary in _parca:
+		p["omur"] -= dt
+		p["p"] = (p["p"] as Vector2) + (p["v"] as Vector2) * dt
+		p["v"] = (p["v"] as Vector2) * exp(-3.0 * dt)
+	_parca = _parca.filter(func(p: Dictionary) -> bool: return p["omur"] > 0.0)
+	for y: Dictionary in _yazilar:
+		y["omur"] -= dt
+		y["p"] = (y["p"] as Vector2) + Vector2(0, -26) * dt
+	_yazilar = _yazilar.filter(func(y: Dictionary) -> bool: return y["omur"] > 0.0)
+	for d: Dictionary in _dusen:
+		d["t"] += dt
+	_dusen = _dusen.filter(func(d: Dictionary) -> bool: return d["t"] < 0.9)
+	for iz: Array in _izler:
+		iz[2] += dt
+	if _izler.size() > 0 and _izler[0][2] > 9.0:
+		_izler = _izler.filter(func(iz: Array) -> bool: return iz[2] < 9.0)
+	# Teker izi ve toz.
+	for i in 2:
+		var a: Dictionary = dunya.arabalar[i]
+		var ileri := Vector2.from_angle(a["a"])
+		var yan := ileri.orthogonal()
+		var p: Vector2 = a["p"]
+		var teker := [p - ileri * 12.0 + yan * 12.0, p - ileri * 12.0 - yan * 12.0]
+		var hiz := (a["v"] as Vector2).length()
+		var kayiyor: bool = a["durum"] == "yol" and float(a["kayma"]) > 55.0
+		if kayiyor and _son_teker[i].size() == 2:
+			for k in 2:
+				if (_son_teker[i][k] as Vector2).distance_to(teker[k]) < 30.0:
+					_izler.append([_son_teker[i][k], teker[k], 0.0])
+			if _izler.size() > 700:
+				_izler = _izler.slice(_izler.size() - 700)
+		_son_teker[i] = teker if kayiyor else []
+		_toz_t[i] -= dt
+		if a["durum"] == "yol" and (hiz > 150.0 or kayiyor) and _toz_t[i] <= 0.0:
+			_toz_t[i] = 0.05 if kayiyor else 0.09
+			_parca_ekle(p - ileri * 20.0 + yan * randf_range(-10, 10), -ileri * 30.0 + yan * randf_range(-20, 20), 0.6, "toz", Renk.TOZ, 7.0 + float(a["kayma"]) * 0.04)
+	# Gevşek halatın sarktığı taraf yavaşça arabaların yan hareketini izler.
+	var fark: Vector2 = (dunya.arabalar[1]["p"] as Vector2) - (dunya.arabalar[0]["p"] as Vector2)
+	var ort_v: Vector2 = ((dunya.arabalar[0]["v"] as Vector2) + (dunya.arabalar[1]["v"] as Vector2)) * 0.5
+	var istek := -signf(fark.orthogonal().dot(ort_v)) if ort_v.length() > 30.0 else _halat_yan
+	if istek == 0.0:
+		istek = _halat_yan
+	_halat_yan = move_toward(_halat_yan, istek, dt * 1.5)
+	queue_redraw()
+
+
+func _parca_ekle(p: Vector2, v: Vector2, omur: float, tur: String, renk: Color, boy: float) -> void:
+	_parca.append({"p": p, "v": v, "omur": omur, "ilk": omur, "tur": tur, "renk": renk, "boy": boy})
+	if _parca.size() > 260:
+		_parca.pop_front()
+
+
+func yazi(p: Vector2, metin: String, renk: Color, omur: float = 1.3) -> void:
+	_yazilar.append({"p": p, "metin": metin, "renk": renk, "omur": omur})
+
+
+## Mantıktan gelen olaylar efektlere dönüşür.
+func olay(o: Dictionary) -> void:
+	var p: Vector2 = o.get("p", Vector2.ZERO)
+	match o["tur"]:
+		"koptu":
+			sars(10.0)
+			for k in 14:
+				var y := Vector2.from_angle(randf() * TAU)
+				_parca_ekle(p, y * randf_range(80, 260), randf_range(0.5, 0.9), "lif", Renk.HALAT, randf_range(5, 10))
+			yazi(p + Vector2(0, -30), "KOPTU!", Renk.GERGIN, 1.0)
+		"dustu":
+			_dusen.append({"p": p, "a": float(o.get("a", 0.0)), "i": int(o["i"]), "t": 0.0})
+			sars(5.0)
+		"civata":
+			for k in 8:
+				_parca_ekle(p, Vector2.from_angle(k * TAU / 8.0) * 120.0, 0.45, "kivilcim", Renk.CIVATA, 4.0)
+			yazi(p + Vector2(0, -20), "+1", Renk.CIVATA, 0.9)
+		"kontrol":
+			yazi(p, "Kontrol noktası", Renk.KONTROL, 1.4)
+			for k in 12:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(60, 160), 0.7, "kivilcim", Renk.KONTROL, 5.0)
+		"carpti":
+			var guc: float = o.get("guc", 150.0)
+			sars(minf(6.0, guc / 50.0))
+			for k in 5:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(60, 180), 0.3, "kivilcim", Renk.IKAZ, 3.0)
+		"kol":
+			sars(4.0)
+			yazi(p + Vector2(0, -24), "Bonk!", Renk.KOL, 0.8)
+		"kasa_dondu":
+			yazi(p + Vector2(0, -40), "Kasa geri geldi", Renk.YAZI, 1.4)
+			for k in 10:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(40, 120), 0.6, "toz", Renk.TOZ, 10.0)
+		"oturdu":
+			yazi(p + Vector2(0, -40), "Tık!", Renk.PLAKA_BASILI, 0.9)
+		"dolgu":
+			sars(5.0)
+			for k in 16:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(40, 140), 0.8, "toz", Renk.TOZ, 12.0)
+			yazi(p + Vector2(0, -30), "Köprü oldu!", Renk.IYI, 1.3)
+		"sarkti":
+			var a: Dictionary = dunya.arabalar[int(o["i"])]
+			yazi((a["p"] as Vector2) + Vector2(0, -34), "Tut beni!", Renk.YAZI, 1.0)
+		"kurtuldu":
+			var a2: Dictionary = dunya.arabalar[int(o["i"])]
+			yazi((a2["p"] as Vector2) + Vector2(0, -34), "Kurtuldum!", Renk.IYI, 1.0)
+		"bitti":
+			for k in 50:
+				var renk: Color = [Renk.ARABA[0], Renk.ARABA[1], Renk.CIVATA, Renk.YAZI][k % 4]
+				_parca_ekle(p if p != Vector2.ZERO else kamera.position, Vector2.from_angle(randf() * TAU) * randf_range(100, 420), randf_range(0.8, 1.6), "konfeti", renk, 5.0)
+
+
+# ---------------------------------------------------------------- çizim
+
+func _draw() -> void:
+	if dunya == null:
+		return
+	var b: Dictionary = dunya.bolum
+	var boy: Array = b["boyut"]
+	var alan := Rect2(0, 0, boy[0], boy[1])
+	draw_rect(alan.grow(3000), Renk.DIS)
+	_zemin(alan)
+	for c: Array in b.get("cukurlar", []):
+		_cukur(Dunya._rect(c))
+	for k: Array in b.get("kopruler", []):
+		_kopru(Dunya._rect(k), b)
+	for bt: Array in b.get("bantlar", []):
+		_bant(Dunya._rect(bt[0]), Vector2(bt[1], bt[2]))
+	for pl: Dictionary in dunya.plakalar:
+		_plaka(pl)
+	var ks: Array = b.get("kontroller", [])
+	for i in ks.size():
+		_kontrol_alani(Dunya._rect(ks[i]), i <= dunya.kontrol)
+	_bitis(Dunya._rect(b["bitis"]))
+	for iz: Array in _izler:
+		draw_line(iz[0], iz[1], Color(Renk.MUREKKEP, 0.28 * (1.0 - iz[2] / 9.0)), 4.0)
+	# Dolgu kasaları zeminin parçası olur.
+	for k: Dictionary in dunya.kasalar:
+		if k.get("dolgu", false):
+			_kasa(k["p"], true)
+	# Gölgeler önce, sonra yükseltili cisimler.
+	for r: Rect2 in dunya.duvarlar():
+		draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.22))
+	for d: Array in b.get("direkler", []):
+		draw_circle(Vector2(d[0], d[1]) + Vector2(5, 7), float(d[2]), Color(0, 0, 0, 0.22))
+	for r: Array in b.get("duvarlar", []):
+		_duvar(Dunya._rect(r))
+	for kp: Dictionary in dunya.kapilar:
+		_kapi(kp)
+	for d: Array in b.get("direkler", []):
+		_direk(Vector2(d[0], d[1]), float(d[2]))
+	for c: Dictionary in dunya.civatalar:
+		if not c["alindi"]:
+			_civata(c["p"])
+	for k: Dictionary in dunya.kasalar:
+		if not k.get("dolgu", false):
+			_kasa(k["p"], false)
+			if int(k.get("oturdu", -1)) >= 0:
+				var r := Veri.KASA_R + 4.0
+				draw_rect(Rect2((k["p"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0 + Vector2(0, 6)), Renk.PLAKA_BASILI, false, 3.0)
+	_halat()
+	for i in 2:
+		var a: Dictionary = dunya.arabalar[i]
+		var s := 1.0
+		var koy := 0.0
+		if a["durum"] == "sarkik":
+			s = 0.86 + sin(zaman * 18.0) * 0.02
+			koy = 0.35
+		araba(self, a["p"], a["a"], i, s, koy, float(a.get("don", 0.0)))
+	for k: Dictionary in dunya.kollar:
+		_kol(k)
+	if yazilar_acik:
+		for i in 2:
+			var et: String = etiketler[i]
+			if et == "":
+				continue
+			var q: Vector2 = (dunya.arabalar[i]["p"] as Vector2) + Vector2(0, -36)
+			var gen := _font.get_string_size(et, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
+			var r := Rect2(q - Vector2(gen * 0.5, 11), Vector2(gen, 20))
+			draw_rect(r, Renk.ARABA[i])
+			draw_rect(r, Renk.MUREKKEP, false, 2.0)
+			draw_colored_polygon(PackedVector2Array([q + Vector2(-5, 9), q + Vector2(5, 9), q + Vector2(0, 15)]), Renk.MUREKKEP)
+			draw_string(_font, Vector2(r.position.x, q.y + 5), et, HORIZONTAL_ALIGNMENT_CENTER, gen, 16, Renk.MUREKKEP)
+	for d: Dictionary in _dusen:
+		var t: float = d["t"] / 0.9
+		draw_circle(d["p"], 30.0 * (1.0 - t * 0.5), Color(0, 0, 0, 0.35 * (1.0 - t)))
+		araba(self, d["p"], float(d["a"]) + t * 5.0, int(d["i"]), maxf(0.05, 1.0 - t), t * 0.8, 0.0)
+	for p: Dictionary in _parca:
+		var o: float = p["omur"] / p["ilk"]
+		match p["tur"]:
+			"toz":
+				draw_circle(p["p"], float(p["boy"]) * (1.6 - o * 0.6), Color(p["renk"], 0.45 * o))
+			"lif":
+				var u := Vector2.from_angle(float(p["omur"]) * 9.0) * float(p["boy"])
+				draw_line((p["p"] as Vector2) - u, (p["p"] as Vector2) + u, Color(p["renk"], o), 3.0)
+			"konfeti":
+				var u2 := Vector2.from_angle(float(p["omur"]) * 7.0) * 4.0
+				draw_line((p["p"] as Vector2) - u2, (p["p"] as Vector2) + u2, Color(p["renk"], minf(1.0, o * 2.0)), 4.0)
+			_:
+				draw_circle(p["p"], float(p["boy"]) * o, Color(p["renk"], o))
+	if yazilar_acik:
+		for y: Dictionary in _yazilar:
+			var al: float = clampf(float(y["omur"]) * 2.0, 0.0, 1.0)
+			_yazi(y["p"], y["metin"], 22, Color(y["renk"], al), true)
+
+
+func _yazi(p: Vector2, metin: String, boy: int, renk: Color, orta: bool = false) -> void:
+	var gen := _font.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	var q := p - Vector2(gen * 0.5 if orta else 0.0, 0)
+	draw_string_outline(_font, q, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 6, Color(Renk.MUREKKEP, renk.a))
+	draw_string(_font, q, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
+
+
+func _zemin(alan: Rect2) -> void:
+	draw_rect(alan, Renk.ZEMIN)
+	# Beton plaka derzleri ve lekeler.
+	var x := 0.0
+	while x <= alan.size.x:
+		draw_line(Vector2(x, 0), Vector2(x, alan.size.y), Renk.DERZ, 2.0)
+		x += 160.0
+	var y := 0.0
+	while y <= alan.size.y:
+		draw_line(Vector2(0, y), Vector2(alan.size.x, y), Renk.DERZ, 2.0)
+		y += 160.0
+	for l: Array in _lekeler:
+		draw_circle(l[0], l[1], Color(Renk.LEKE, l[2] * 0.5))
+
+
+func _duvar(r: Rect2) -> void:
+	if minf(r.size.x, r.size.y) >= 90.0:
+		# Kalın duvar: beton bordürle çevrili kapalı alan (göz yormasın diye koyu).
+		draw_rect(r, Renk.DUVAR_YAN)
+		var ic := r.grow(-16)
+		draw_rect(ic, Renk.DIS.lightened(0.06))
+		var x := ic.position.x + 30.0
+		while x < ic.end.x:
+			var y := ic.position.y + 30.0
+			while y < ic.end.y:
+				draw_circle(Vector2(x, y), 3.0, Renk.DIS.lightened(0.12))
+				y += 60.0
+			x += 60.0
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 10)), Renk.DUVAR_UST)
+		draw_rect(ic, Renk.MUREKKEP, false, 2.0)
+		draw_rect(r, Renk.MUREKKEP, false, 3.0)
+		return
+	draw_rect(r, Renk.DUVAR_YAN)
+	var ust := Rect2(r.position, Vector2(r.size.x, maxf(4.0, r.size.y - 9.0)))
+	draw_rect(ust, Renk.DUVAR_UST)
+	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+	draw_line(ust.position + Vector2(0, ust.size.y), ust.end, Color(Renk.MUREKKEP, 0.5), 2.0)
+
+
+func _ikaz_serit(r: Rect2, kalin: float) -> void:
+	# Çapraz sarı-siyah şerit (yalnız dikdörtgen içinde, kare kare).
+	draw_rect(r, Renk.IKAZ)
+	var adim := kalin * 2.0
+	var bas := -r.size.y
+	while bas < r.size.x:
+		var p0 := Vector2(bas, r.size.y)
+		var p1 := Vector2(bas + kalin, r.size.y)
+		var p2 := Vector2(bas + kalin + r.size.y, 0)
+		var p3 := Vector2(bas + r.size.y, 0)
+		var poli := PackedVector2Array()
+		for q: Vector2 in [p0, p1, p2, p3]:
+			poli.append(q)
+		var kesik := Geometry2D.intersect_polygons(poli, PackedVector2Array([Vector2.ZERO, Vector2(r.size.x, 0), r.size, Vector2(0, r.size.y)]))
+		for kp: PackedVector2Array in kesik:
+			var t := PackedVector2Array()
+			for q: Vector2 in kp:
+				t.append(q + r.position)
+			draw_colored_polygon(t, Renk.MUREKKEP)
+		bas += adim
+
+
+func _cukur(r: Rect2) -> void:
+	draw_rect(r.grow(7), Renk.IKAZ)
+	draw_rect(r, Renk.CUKUR)
+	# Üst kenarda iç duvar yüzü: derinlik hissi.
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 18)), Renk.CUKUR_KENAR)
+	draw_rect(Rect2(r.position, Vector2(14, r.size.y)), Color(Renk.CUKUR_KENAR, 0.6))
+	draw_rect(r.grow(7), Renk.MUREKKEP, false, 3.0)
+	draw_rect(r, Renk.MUREKKEP, false, 2.0)
+
+
+func _kopru(r: Rect2, b: Dictionary) -> void:
+	draw_rect(Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35))
+	draw_rect(r, Renk.KOPRU)
+	var yatay := r.size.x >= r.size.y
+	var adim := 22.0
+	if yatay:
+		var x := r.position.x + adim
+		while x < r.end.x:
+			draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Renk.KOPRU_KOYU, 2.0)
+			x += adim
+	else:
+		var y := r.position.y + adim
+		while y < r.end.y:
+			draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Renk.KOPRU_KOYU, 2.0)
+			y += adim
+	draw_rect(r, Renk.MUREKKEP, false, 2.0)
+
+
+func _bant(r: Rect2, yon: Vector2) -> void:
+	draw_rect(r, Renk.BANT)
+	var u := yon.normalized()
+	var dik := u.orthogonal()
+	var kayma := fmod(zaman * Veri.BANT_HIZ, 60.0)
+	var uzun := absf(r.size.dot(u))
+	var gen := absf(r.size.dot(dik))
+	var bas := r.get_center() - u * uzun * 0.5
+	var k := -60.0 + kayma
+	while k < uzun:
+		if k > 8.0 and k < uzun - 8.0:
+			var m := bas + u * k
+			var kol := minf(gen * 0.32, 40.0)
+			draw_polyline(PackedVector2Array([m - u * 14.0 + dik * kol, m, m - u * 14.0 - dik * kol]), Renk.BANT_OK, 6.0)
+		k += 60.0
+	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+
+
+func _plaka(pl: Dictionary) -> void:
+	var r: Rect2 = pl["r"]
+	draw_rect(r, Renk.DUVAR_YAN)
+	var ic := r.grow(-10)
+	if not pl["basili"]:
+		draw_rect(Rect2(ic.position + Vector2(0, 5), ic.size), Renk.PLAKA.darkened(0.35))
+	draw_rect(ic, Renk.PLAKA_BASILI if pl["basili"] else Renk.PLAKA)
+	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+	draw_rect(ic, Renk.MUREKKEP, false, 2.0)
+
+
+func _kontrol_alani(r: Rect2, gecildi: bool) -> void:
+	var renk := Renk.IYI if gecildi else Renk.KONTROL
+	draw_rect(r, Color(renk, 0.12))
+	var adim := 18.0
+	var kenar := [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]
+	for k: Array in kenar:
+		var a: Vector2 = k[0]
+		var b: Vector2 = k[1]
+		var n := int(a.distance_to(b) / adim)
+		for j in range(0, n, 2):
+			draw_line(a.lerp(b, float(j) / n), a.lerp(b, float(j + 1) / n), Color(renk, 0.8), 3.0)
+	# Küçük bayrak direği.
+	var d := r.position + Vector2(16, 16)
+	draw_line(d + Vector2(0, 26), d, Renk.MUREKKEP, 3.0)
+	draw_colored_polygon(PackedVector2Array([d, d + Vector2(18, 6), d + Vector2(0, 12)]), renk)
+
+
+func _bitis(r: Rect2) -> void:
+	var kare := 20.0
+	var nx := int(ceil(r.size.x / kare))
+	var ny := int(ceil(r.size.y / kare))
+	for i in nx:
+		for j in ny:
+			var q := Rect2(r.position + Vector2(i, j) * kare, Vector2(kare, kare)).intersection(r)
+			draw_rect(q, Color(Renk.BAYRAK_A, 0.55) if (i + j) % 2 == 0 else Color(Renk.MUREKKEP, 0.55))
+	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+	var d := r.position + Vector2(r.size.x * 0.5, -6)
+	draw_line(d, d + Vector2(0, -44), Renk.MUREKKEP, 4.0)
+	var dal := sin(zaman * 5.0) * 3.0
+	draw_colored_polygon(PackedVector2Array([d + Vector2(0, -44), d + Vector2(30, -38 + dal), d + Vector2(0, -28)]), Renk.ALTIN)
+
+
+func _kapi(kp: Dictionary) -> void:
+	var r: Rect2 = kp["r"]
+	if kp["acik"]:
+		# Açık kapı: yerde ince ray.
+		draw_rect(r, Color(Renk.MUREKKEP, 0.25))
+		draw_rect(r, Color(Renk.IKAZ, 0.6), false, 2.0)
+		return
+	draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.22))
+	_ikaz_serit(r, 14.0)
+	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+
+
+func _direk(p: Vector2, r: float) -> void:
+	draw_circle(p, r, Renk.DIREK.darkened(0.3))
+	draw_circle(p + Vector2(0, -4), r, Renk.DIREK)
+	draw_arc(p + Vector2(0, -4), r, 0, TAU, 20, Renk.MUREKKEP, 3.0)
+	draw_circle(p + Vector2(0, -4), r * 0.45, Renk.MUREKKEP)
+
+
+func _civata(p: Vector2) -> void:
+	var z := sin(zaman * 4.0 + p.x * 0.01) * 3.0
+	var q := p + Vector2(0, z - 4)
+	draw_circle(p + Vector2(3, 6), 10.0, Color(0, 0, 0, 0.25))
+	var poli := PackedVector2Array()
+	for k in 6:
+		poli.append(q + Vector2.from_angle(k * TAU / 6.0 + zaman * 1.5) * 12.0)
+	draw_colored_polygon(poli, Renk.CIVATA)
+	poli.append(poli[0])
+	draw_polyline(poli, Renk.MUREKKEP, 2.5)
+	draw_circle(q, 4.5, Renk.MUREKKEP)
+
+
+func _kasa(p: Vector2, dolgu: bool) -> void:
+	var r := Veri.KASA_R
+	var kr := Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0)
+	if dolgu:
+		draw_rect(kr.grow(5), Renk.KASA_KOYU)
+		draw_rect(kr.grow(5), Renk.MUREKKEP, false, 2.0)
+		draw_line(kr.position, kr.end, Renk.MUREKKEP, 2.0)
+		draw_line(Vector2(kr.end.x, kr.position.y), Vector2(kr.position.x, kr.end.y), Renk.MUREKKEP, 2.0)
+		return
+	draw_rect(Rect2(kr.position + Vector2(5, 8), kr.size), Color(0, 0, 0, 0.25))
+	draw_rect(Rect2(kr.position + Vector2(0, 6), kr.size), Renk.KASA_KOYU)
+	draw_rect(kr, Renk.KASA)
+	draw_rect(kr.grow(-6), Renk.KASA.darkened(0.12), false, 3.0)
+	draw_line(kr.position + Vector2(6, 6), kr.end - Vector2(6, 6), Renk.KASA_KOYU, 4.0)
+	draw_rect(Rect2(kr.position, kr.size + Vector2(0, 6)), Renk.MUREKKEP, false, 3.0)
+
+
+func _kol(k: Dictionary) -> void:
+	var m: Vector2 = k["p"]
+	var u := Vector2.from_angle(k["aci"]) * float(k["uzun"])
+	draw_line(m - u + Vector2(6, 9), m + u + Vector2(6, 9), Color(0, 0, 0, 0.25), 16.0)
+	draw_line(m - u, m + u, Renk.MUREKKEP, 18.0)
+	# Kırmızı-beyaz bölmeli kol.
+	var n := 8
+	for j in n:
+		var a := (m - u).lerp(m + u, float(j) / n)
+		var b := (m - u).lerp(m + u, float(j + 1) / n)
+		draw_line(a, b, Renk.KOL if j % 2 == 0 else Renk.YAZI, 12.0)
+	draw_circle(m, 16.0, Renk.DUVAR_YAN)
+	draw_arc(m, 16.0, 0, TAU, 20, Renk.MUREKKEP, 3.0)
+	draw_circle(m, 6.0, Renk.MUREKKEP)
+
+
+func _halat() -> void:
+	var a: Vector2 = dunya.arabalar[0]["p"]
+	var b: Vector2 = dunya.arabalar[1]["p"]
+	var d := a.distance_to(b)
+	var g := dunya.gerilim
+	var renk := Renk.HALAT.lerp(Renk.GERGIN, clampf(g * 1.2, 0.0, 1.0))
+	var kalin := 5.0 + g * 2.0
+	var nokta := PackedVector2Array()
+	var dik := (b - a).orthogonal().normalized()
+	var sark := sqrt(maxf(0.0, Veri.HALAT_BOY * Veri.HALAT_BOY - d * d)) * 0.42 * _halat_yan
+	var titre := 0.0
+	if g > 0.55:
+		titre = sin(zaman * 70.0) * (g - 0.55) * 7.0
+	var n := 18
+	for k in n + 1:
+		var t := float(k) / n
+		var egri := 4.0 * t * (1.0 - t)
+		nokta.append(a.lerp(b, t) + dik * (sark * egri + titre * sin(t * PI)))
+	var golge := PackedVector2Array()
+	for q: Vector2 in nokta:
+		golge.append(q + Vector2(3, 5))
+	draw_polyline(golge, Color(0, 0, 0, 0.25), kalin)
+	draw_polyline(nokta, Renk.MUREKKEP, kalin + 3.0)
+	draw_polyline(nokta, renk, kalin)
+	# Örgü deseni: kısa koyu çizgiler.
+	for k in range(1, n, 2):
+		var p0: Vector2 = nokta[k]
+		var p1: Vector2 = nokta[k + 1]
+		draw_line(p0, p0.lerp(p1, 0.45), renk.darkened(0.3), kalin * 0.5)
+
+
+## Üstten oyuncak çekici. koy: 0..1 karartma (sarkma/düşme). Arayüz de kullanır.
+static func araba(c: CanvasItem, p: Vector2, aci: float, i: int, s: float = 1.0, koy: float = 0.0, don: float = 0.0) -> void:
+	var renk: Color = Renk.ARABA[i].lerp(Renk.MUREKKEP, koy)
+	c.draw_set_transform(p + Vector2(4, 6) * s, aci, Vector2(s, s))
+	c.draw_rect(Rect2(-22, -14, 44, 28), Color(0, 0, 0, 0.28 * (1.0 - koy)))
+	c.draw_set_transform(p, aci, Vector2(s, s))
+	# Tekerlekler (öndekiler direksiyonla döner).
+	for t: Vector2 in [Vector2(-12, -14), Vector2(-12, 14)]:
+		c.draw_rect(Rect2(t - Vector2(6, 4), Vector2(12, 8)), Renk.TEKER)
+	var dt := don * 0.45
+	for t: Vector2 in [Vector2(12, -14), Vector2(12, 14)]:
+		var u := Vector2.from_angle(dt) * 6.0
+		c.draw_line(t - u, t + u, Renk.TEKER, 8.0)
+	# Gövde ve kasa.
+	c.draw_rect(Rect2(-22, -12, 44, 24), Renk.MUREKKEP)
+	c.draw_rect(Rect2(-19.5, -9.5, 39, 19), renk)
+	c.draw_rect(Rect2(-19.5, -9.5, 17, 19), renk.darkened(0.22))
+	for k in 3:
+		c.draw_line(Vector2(-17 + k * 5, -7), Vector2(-17 + k * 5, 7), renk.darkened(0.4), 2.0)
+	# Kabin ve cam.
+	c.draw_rect(Rect2(1, -8, 13, 16), renk.lightened(0.18))
+	c.draw_rect(Rect2(9, -7, 5, 14), Renk.CAM.lerp(Renk.MUREKKEP, koy))
+	c.draw_rect(Rect2(1, -8, 13, 16), Renk.MUREKKEP, false, 2.0)
+	# Farlar ve çekme kancası.
+	c.draw_circle(Vector2(20, -7), 2.5, Renk.IKAZ.lerp(Renk.MUREKKEP, koy))
+	c.draw_circle(Vector2(20, 7), 2.5, Renk.IKAZ.lerp(Renk.MUREKKEP, koy))
+	c.draw_circle(Vector2(-23, 0), 4.0, Renk.MUREKKEP)
+	c.draw_set_transform(Vector2.ZERO)

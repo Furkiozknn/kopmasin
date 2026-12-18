@@ -1,0 +1,27 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Kopmasın!"
+config/description="İki küçük çekici, bir halat. Aynı klavyede iki kişi ya da tek başına; halat koparsa baştan."
+run/main_scene="res://ana.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.16, 0.15, 0.18, 1)
+textures/canvas_textures/default_texture_filter=1
+
+[audio]
+
+driver/mix_rate=22050

@@ -1,0 +1,597 @@
+extends Node2D
+## Oyun döngüsü: tuşları araba girdisine çevirir, Dunya'yı adımlar, olayları görünüme ve sese aktarır.
+## Oyun durumu (Dunya) girdiden ayrıdır: her araba için {"gaz","don","fren"} sözlüğü verilir.
+
+const KAYIT := "user://kopmasin_kayit.json"
+
+var dunya: Dunya
+var sahne: Node2D
+var arayuz: Control
+var ses: Node
+var mod := "menu" # menu, secim, oyun, duraklat, son
+var oyuncu_sayisi := 1
+var aktif := 0 # tek kişide oyuncunun sürdüğü araba
+var yardimci: Bot
+var _menu_botlar: Array = []
+var _oto_botlar: Array = []
+var _tuslar: Dictionary = {}
+var _bekle_t := 0.0 # kopma/düşme sonrası kısa duraklama
+var _kamera_t := -1.0
+var _son_t := -1.0 # bitişten sonra panel gecikmesi
+var yildizlar: Dictionary = {}
+var sureler: Dictionary = {}
+var acik_bolum := 0
+var _args: Dictionary = {}
+var _oto := false
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var k := a.trim_prefix("--").split("=", true, 1)
+		_args[k[0]] = k[1] if k.size() > 1 else "1"
+	sahne = preload("res://gorunum/sahne.gd").new()
+	add_child(sahne)
+	var ust := CanvasLayer.new()
+	ust.layer = 10
+	add_child(ust)
+	arayuz = preload("res://gorunum/arayuz.gd").new()
+	ust.add_child(arayuz)
+	arayuz.istek.connect(_istek)
+	arayuz.web = OS.has_feature("web")
+	ses = preload("res://gorunum/ses.gd").new()
+	add_child(ses)
+	_yukle()
+	if _args.has("boyut"):
+		var b: PackedStringArray = str(_args["boyut"]).split("x")
+		get_window().size = Vector2i(int(b[0]), int(b[1]))
+	_menuye_don()
+	if _args.has("ikon"):
+		_ikon_ciz()
+	elif _args.has("ekran") or _args.has("olc"):
+		_otomatik_baslat()
+	elif _args.has("tikla"):
+		_tikla_testi()
+
+
+# ---------------------------------------------------------------- akış
+
+func _menuye_don() -> void:
+	mod = "menu"
+	arayuz.mod = "menu"
+	_menu_dunyasi()
+
+
+func _menu_dunyasi() -> void:
+	dunya = Dunya.new()
+	var b: Dictionary = Bolumler.liste()[0]
+	dunya.kur(b, 0)
+	var on := Bot.new(0.7, 1.0)
+	on.rota = b["rota"]
+	_menu_botlar = [on, Bot.new(0.7, 1.0)]
+	sahne.etiketler = ["", ""]
+	sahne.kur(dunya)
+	arayuz.dunya = dunya
+
+
+func bolum_ac(no: int) -> void:
+	var liste := Bolumler.liste()
+	no = clampi(no, 0, liste.size() - 1)
+	dunya = Dunya.new()
+	dunya.kur(liste[no], no)
+	aktif = 0
+	yardimci = Bot.new(0.85, 1.0)
+	_tuslar = {}
+	_bekle_t = 0.0
+	_son_t = -1.0
+	_etiketler()
+	sahne.kur(dunya)
+	arayuz.dunya = dunya
+	arayuz.oyuncu_sayisi = oyuncu_sayisi
+	arayuz.mod = "oyun"
+	mod = "oyun"
+
+
+func _etiketler() -> void:
+	if oyuncu_sayisi == 2:
+		sahne.etiketler = ["1", "2"]
+	else:
+		sahne.etiketler = ["SEN", ""] if aktif == 0 else ["", "SEN"]
+
+
+func _secime_git() -> void:
+	mod = "secim"
+	arayuz.mod = "secim"
+	arayuz.oyuncu_sayisi = oyuncu_sayisi
+	arayuz.yildizlar = yildizlar
+	arayuz.acik_bolum = acik_bolum
+	arayuz.kart_ayarla(mini(acik_bolum, Bolumler.liste().size() - 1))
+	if dunya == null or dunya.bolum_no != 0 or _menu_botlar.is_empty():
+		_menu_dunyasi()
+
+
+func _istek(eylem: String, veri: Variant) -> void:
+	ses.cal("tik")
+	match eylem:
+		"kisi":
+			oyuncu_sayisi = int(veri)
+			_secime_git()
+		"kisi_degistir":
+			oyuncu_sayisi = 3 - oyuncu_sayisi
+			arayuz.oyuncu_sayisi = oyuncu_sayisi
+		"bolum":
+			bolum_ac(int(veri))
+		"ses":
+			ses.acik = not ses.acik
+			arayuz.ses_acik = ses.acik
+			_kaydet()
+		"cikis":
+			get_tree().quit()
+		"menu":
+			_menuye_don()
+		"secim":
+			_secime_git()
+		"surdur":
+			mod = "oyun"
+			arayuz.mod = "oyun"
+		"tekrar":
+			bolum_ac(dunya.bolum_no)
+		"sonraki":
+			bolum_ac(dunya.bolum_no + 1)
+
+
+# ---------------------------------------------------------------- girdi
+
+func _tus_kodu(e: InputEventKey) -> int:
+	return int(e.physical_keycode if e.physical_keycode != 0 else e.keycode)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not (e is InputEventKey):
+		return
+	var k := _tus_kodu(e)
+	if e.pressed and not e.echo:
+		_tuslar[k] = true
+		_tus_eylemi(k)
+	elif not e.pressed:
+		_tuslar.erase(k)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_tuslar = {}
+		if mod == "oyun" and not _oto:
+			mod = "duraklat"
+			arayuz.mod = "duraklat"
+
+
+func _tus_eylemi(k: int) -> void:
+	match mod:
+		"menu":
+			if k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				_istek("kisi", 1)
+		"secim":
+			if k == KEY_ESCAPE:
+				_istek("menu", null)
+			elif k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				_istek("bolum", arayuz.secili_kart())
+			elif k in [KEY_LEFT, KEY_A]:
+				arayuz.kart_sec(-1)
+			elif k in [KEY_RIGHT, KEY_D]:
+				arayuz.kart_sec(1)
+			elif k in [KEY_UP, KEY_W]:
+				arayuz.kart_sec(-5)
+			elif k in [KEY_DOWN, KEY_S]:
+				arayuz.kart_sec(5)
+		"oyun":
+			if k == KEY_ESCAPE:
+				mod = "duraklat"
+				arayuz.mod = "duraklat"
+			elif k == KEY_R:
+				_istek("tekrar", null)
+			elif k == KEY_TAB and oyuncu_sayisi == 1 and not _oto:
+				aktif = 1 - aktif
+				yardimci.iz = []
+				_etiketler()
+				arayuz.bildir("Şimdi %s arabadasın." % Renk.ARABA_AD[aktif].to_lower(), Renk.ARABA[aktif], 1.4)
+		"duraklat":
+			if k == KEY_ESCAPE:
+				_istek("surdur", null)
+			elif k == KEY_R:
+				_istek("tekrar", null)
+		"son":
+			if k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				if arayuz._son.get("son_bolum", false):
+					_istek("secim", null)
+				else:
+					_istek("sonraki", null)
+			elif k == KEY_R:
+				_istek("tekrar", null)
+			elif k == KEY_ESCAPE:
+				_istek("secim", null)
+
+
+func _basili(kodlar: Array) -> bool:
+	for k: int in kodlar:
+		if _tuslar.has(k):
+			return true
+	return false
+
+
+func _sema(sol: Array, sag: Array, ileri: Array, geri: Array) -> Dictionary:
+	return {"gaz": float(_basili(ileri)) - float(_basili(geri)), "don": float(_basili(sag)) - float(_basili(sol)), "fren": false}
+
+
+func _girdiler(dt: float) -> Array:
+	var wasd := [[KEY_A], [KEY_D], [KEY_W], [KEY_S]]
+	var oklar := [[KEY_LEFT], [KEY_RIGHT], [KEY_UP], [KEY_DOWN]]
+	if oyuncu_sayisi == 2:
+		return [_sema(wasd[0], wasd[1], wasd[2], wasd[3]), _sema(oklar[0], oklar[1], oklar[2], oklar[3])]
+	var ben := _sema(wasd[0] + oklar[0], wasd[1] + oklar[1], wasd[2] + oklar[2], wasd[3] + oklar[3])
+	var o: Dictionary
+	if _basili([KEY_SPACE]):
+		o = {"gaz": 0.0, "don": 0.0, "fren": true}
+		yardimci.takip_girdi(dunya, 1 - aktif, 0.0) # izi güncel tut
+		o = {"gaz": 0.0, "don": 0.0, "fren": true}
+	else:
+		o = yardimci.takip_girdi(dunya, 1 - aktif, dt)
+	return [ben, o] if aktif == 0 else [o, ben]
+
+
+# ---------------------------------------------------------------- döngü
+
+func _process(dt: float) -> void:
+	dt = minf(dt, 0.05)
+	if mod in ["menu", "secim"]:
+		var g0: Dictionary = _menu_botlar[0].rota_girdi(dunya, 0, dt)
+		var g1: Dictionary = _menu_botlar[1].takip_girdi(dunya, 1, dt)
+		dunya.adim(dt, [g0, g1])
+		for o: Dictionary in dunya.olaylar:
+			if o["tur"] in ["civata", "kontrol"]:
+				sahne.olay(o)
+		if dunya.bitti or dunya.t > 120.0:
+			_menu_dunyasi()
+	elif mod == "oyun":
+		if _bekle_t > 0.0:
+			_bekle_t -= dt
+		else:
+			var g: Array
+			if _oto:
+				g = [_oto_botlar[0].rota_girdi(dunya, 0, dt), _oto_botlar[1].takip_girdi(dunya, 1, dt)]
+			else:
+				g = _girdiler(dt)
+			dunya.adim(dt, g)
+			_olaylari_isle()
+		if _kamera_t >= 0.0:
+			_kamera_t -= dt
+			if _kamera_t < 0.0:
+				sahne.ani_kamera()
+		if _son_t >= 0.0:
+			_son_t -= dt
+			if _son_t < 0.0:
+				_bolum_sonu()
+	sahne.guncelle(dt)
+	ses.surekli(dunya, dt, mod == "oyun" and _bekle_t <= 0.0)
+
+
+func _olaylari_isle() -> void:
+	for o: Dictionary in dunya.olaylar:
+		sahne.olay(o)
+		match o["tur"]:
+			"koptu":
+				ses.cal("koptu")
+				var s: int = o["suclu"]
+				var kim := Renk.ARABA_AD[s]
+				if oyuncu_sayisi == 1:
+					kim = "Sen" if s == aktif else "Yardımcı"
+				arayuz.bildir("Halat koptu! %s çekti." % kim, Renk.ARABA[s])
+				_sifirlandi()
+			"dustu":
+				ses.cal("dustu")
+				var i: int = o["i"]
+				arayuz.bildir("%s araba düştü!" % Renk.ARABA_AD[i], Renk.ARABA[i])
+				_sifirlandi()
+			"civata":
+				ses.cal("civata")
+			"kontrol":
+				ses.cal("kontrol")
+			"plaka", "oturdu":
+				ses.cal("plaka")
+			"kapi_acildi", "kapi_kapandi":
+				ses.cal("kapi", 1.0 if o["tur"] == "kapi_acildi" else 0.8)
+			"dolgu":
+				ses.cal("dolgu")
+			"kol":
+				ses.cal("kol")
+			"carpti":
+				ses.cal("carpti", 0.8 + randf() * 0.3)
+			"sarkti":
+				ses.cal("sarkti")
+			"bitti":
+				ses.cal("bitti")
+				_son_t = 1.1
+
+
+func _sifirlandi() -> void:
+	_bekle_t = 0.5
+	_kamera_t = 0.2
+	arayuz.perde()
+	if yardimci != null:
+		yardimci.iz = []
+	for b: Bot in _oto_botlar:
+		b.iz = []
+	if _oto and _oto_botlar.size() > 0:
+		_oto_botlar[0].sira = Bot.rota_bas(dunya.bolum, dunya.kontrol)
+
+
+func _bolum_sonu() -> void:
+	var no := dunya.bolum_no
+	var y := dunya.yildiz()
+	var anahtar := str(no)
+	if y > int(yildizlar.get(anahtar, 0)):
+		yildizlar[anahtar] = y
+	if not sureler.has(anahtar) or dunya.t < float(sureler[anahtar]):
+		sureler[anahtar] = dunya.t
+	acik_bolum = maxi(acik_bolum, no + 1)
+	_kaydet()
+	mod = "son"
+	arayuz.bolum_sonu({"yildiz": y, "t": dunya.t, "hedef": dunya.bolum.get("hedef_sn", 60.0), "civata": dunya.alinan_civata(),
+		"toplam": dunya.civatalar.size(), "kopma_kim": dunya.kopma_kim, "dusme": dunya.dusme_sayisi,
+		"son_bolum": no >= Bolumler.liste().size() - 1})
+
+
+# ---------------------------------------------------------------- kayıt
+
+func _kaydet() -> void:
+	if _oto:
+		return
+	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"yildiz": yildizlar, "sure": sureler, "acik": acik_bolum, "ses": ses.acik}))
+
+
+func _yukle() -> void:
+	if not FileAccess.file_exists(KAYIT):
+		return
+	var f := FileAccess.open(KAYIT, FileAccess.READ)
+	if f == null:
+		return
+	var v: Variant = JSON.parse_string(f.get_as_text())
+	if not (v is Dictionary):
+		return
+	var d: Dictionary = v
+	yildizlar = d.get("yildiz", {})
+	sureler = d.get("sure", {})
+	acik_bolum = int(d.get("acik", 0))
+	ses.acik = bool(d.get("ses", true))
+	arayuz.ses_acik = ses.acik
+
+
+# ---------------------------------------------------------------- otomasyon (ekran görüntüsü, ölçüm, gerçek girdi testi)
+
+func _otomatik_baslat() -> void:
+	ses.acik = false
+	var m: String = _args.get("mod", "oyun")
+	if m == "menu":
+		await _bekle(float(_args.get("bekle", "1.5")))
+		_ekran_al()
+		return
+	if m == "secim":
+		acik_bolum = int(_args.get("acik", "4"))
+		yildizlar = {"0": 3, "1": 2, "2": 3, "3": 1}
+		_istek("kisi", int(_args.get("kisi", "2")))
+		await _bekle(float(_args.get("bekle", "1.0")))
+		_ekran_al()
+		return
+	oyuncu_sayisi = int(_args.get("kisi", "2"))
+	bolum_ac(int(_args.get("bolum", "0")))
+	_oto = true
+	var b := dunya.bolum
+	var on := Bot.new(0.8, 1.0)
+	on.rota = b["rota"]
+	_oto_botlar = [on, Bot.new(0.8, 1.0)]
+	var hedef := float(_args.get("sn", "0"))
+	var dt := 1.0 / 60.0
+	while dunya.t < hedef and not dunya.bitti:
+		dunya.adim(dt, [_oto_botlar[0].rota_girdi(dunya, 0, dt), _oto_botlar[1].takip_girdi(dunya, 1, dt)])
+		for o: Dictionary in dunya.olaylar:
+			if o["tur"] == "basa_don":
+				_oto_botlar[0].sira = Bot.rota_bas(b, dunya.kontrol)
+				_oto_botlar[1].iz = []
+	dunya.olaylar = []
+	sahne.kur(dunya)
+	if _args.has("temiz"):
+		arayuz.visible = false
+		sahne.yazilar_acik = false
+	if _args.has("zoom"):
+		sahne.sabit_zoom = float(_args["zoom"])
+		sahne.kamera.zoom = Vector2.ONE * sahne.sabit_zoom
+	if m == "son":
+		_bolum_sonu()
+		arayuz._son_t = 5.0
+	if _args.has("olc"):
+		await _olc(float(_args["olc"]))
+		return
+	await _bekle(float(_args.get("bekle", "1.5")))
+	_ekran_al()
+
+
+## Tanıtım ikonu: halatla bağlı iki çekici (ekranın ortasında 512x512).
+func _ikon_ciz() -> void:
+	ses.acik = false
+	sahne.visible = false
+	arayuz.visible = false
+	var ust := CanvasLayer.new()
+	ust.layer = 20
+	add_child(ust)
+	var n := Node2D.new()
+	ust.add_child(n)
+	var merkez := get_viewport().get_visible_rect().size * 0.5
+	n.draw.connect(func() -> void:
+		var o := merkez
+		n.draw_rect(Rect2(o - Vector2(256, 256), Vector2(512, 512)), Renk.ZEMIN)
+		for k in 4:
+			n.draw_line(o + Vector2(-256 + k * 160, -256), o + Vector2(-256 + k * 160, 256), Renk.DERZ, 3.0)
+			n.draw_line(o + Vector2(-256, -256 + k * 160), o + Vector2(256, -256 + k * 160), Renk.DERZ, 3.0)
+		# Çukur ve ikaz şeridi.
+		var c := Rect2(o + Vector2(-60, -256), Vector2(120, 512))
+		n.draw_rect(c.grow_individual(10, 0, 10, 0), Renk.IKAZ)
+		n.draw_rect(c, Renk.CUKUR)
+		n.draw_rect(Rect2(c.position, Vector2(16, c.size.y)), Renk.CUKUR_KENAR)
+		var a := o + Vector2(-150, 60)
+		var b := o + Vector2(40, -40)
+		var nokta := PackedVector2Array([a, b])
+		n.draw_polyline(nokta, Renk.MUREKKEP, 22.0)
+		n.draw_polyline(nokta, Renk.GERGIN.lerp(Renk.HALAT, 0.4), 14.0)
+		var sahne_s: GDScript = preload("res://gorunum/sahne.gd")
+		sahne_s.araba(n, a, (a - b).angle(), 0, 3.2, 0.0, 0.0)
+		sahne_s.araba(n, b + Vector2(0, 0), (a - b).angle() + PI, 1, 3.0, 0.25, 0.0)
+		n.draw_set_transform(Vector2.ZERO)
+		n.draw_rect(Rect2(o - Vector2(256, 256), Vector2(512, 512)), Renk.MUREKKEP, false, 10.0)
+	)
+	n.queue_redraw()
+	await _bekle(0.6)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var kirp := img.get_region(Rect2i(Vector2i(merkez) - Vector2i(256, 256), Vector2i(512, 512)))
+	kirp.save_png(str(_args["ikon"]))
+	printerr("IKON ", _args["ikon"])
+	get_tree().quit()
+
+
+func _bekle(sn: float) -> void:
+	await get_tree().create_timer(sn).timeout
+
+
+func _ekran_al() -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(str(_args["ekran"]))
+	printerr("EKRAN ", _args["ekran"], " ", img.get_size())
+	get_tree().quit()
+
+
+func _olc(sn: float) -> void:
+	var kareler: Array = []
+	var bas := Time.get_ticks_usec()
+	var son := bas
+	while (Time.get_ticks_usec() - bas) < sn * 1000000.0:
+		await get_tree().process_frame
+		var simdi := Time.get_ticks_usec()
+		kareler.append((simdi - son) / 1000.0)
+		son = simdi
+	kareler.sort()
+	var ort := 0.0
+	for k: float in kareler:
+		ort += k
+	ort /= kareler.size()
+	var yuzde1: float = kareler[int(kareler.size() * 0.99)]
+	printerr("OLCUM pencere=%s kare=%d ort_fps=%.1f en_kotu_%%1_fps=%.1f" % [str(get_window().size), kareler.size(), 1000.0 / ort, 1000.0 / yuzde1])
+	get_tree().quit()
+
+
+## Gerçek girdi testi: menüye tıklar, bölüm seçer, tuşlarla sürer, duraklatır, bölüm sonu düğmeleri.
+func _tikla_testi() -> void:
+	ses.acik = false
+	var eski_kayit := FileAccess.file_exists(KAYIT)
+	var sonuc: Array = []
+	await _bekle(0.4)
+	var h := await _dugme_bul("kisi", 1)
+	sonuc.append(["menüde Tek kişi düğmesi", h.x > 0])
+	await _tikla(h)
+	sonuc.append(["tıklayınca bölüm seçimi", mod == "secim"])
+	await _tikla(await _dugme_bul("bolum", 0))
+	sonuc.append(["1. bölüm kartı oyunu açtı", mod == "oyun" and dunya.bolum_no == 0])
+	var p0: Vector2 = dunya.arabalar[0]["p"]
+	await _tus(KEY_W, 0.7)
+	sonuc.append(["W ile ileri gitti", (dunya.arabalar[0]["p"] as Vector2).x > p0.x + 40.0])
+	var a0: float = dunya.arabalar[0]["a"]
+	await _tus_iki(KEY_UP, KEY_RIGHT, 0.5)
+	sonuc.append(["tek kişide oklarla da sürülür, sağa döner", float(dunya.arabalar[0]["a"]) > a0 + 0.3])
+	await _tus(KEY_TAB, 0.05)
+	sonuc.append(["Tab araba değiştirdi", aktif == 1])
+	var q0: Vector2 = dunya.arabalar[1]["p"]
+	await _tus(KEY_W, 0.5)
+	sonuc.append(["ikinci araba sürüldü", (dunya.arabalar[1]["p"] as Vector2).distance_to(q0) > 30.0])
+	await _tus(KEY_TAB, 0.05)
+	await _tus(KEY_ESCAPE, 0.05)
+	sonuc.append(["Esc duraklattı", mod == "duraklat"])
+	await _tikla(await _dugme_bul("surdur", null))
+	sonuc.append(["Devam düğmesi sürdürdü", mod == "oyun"])
+	await _tus(KEY_R, 0.05)
+	sonuc.append(["R bölümü baştan açtı", dunya.t < 0.2])
+	# İki kişi: arabalar ayrı tuşlarla.
+	_istek("menu", null)
+	await _tikla(await _dugme_bul("kisi", 2))
+	await _tikla(await _dugme_bul("bolum", 0))
+	sonuc.append(["iki kişilik bölüm açıldı", mod == "oyun" and oyuncu_sayisi == 2])
+	var b0: Vector2 = dunya.arabalar[0]["p"]
+	var b1: Vector2 = dunya.arabalar[1]["p"]
+	await _tus(KEY_UP, 0.5)
+	sonuc.append(["ok tuşu yalnız 2. arabayı sürer", (dunya.arabalar[1]["p"] as Vector2).distance_to(b1) > 30.0 and (dunya.arabalar[0]["p"] as Vector2).distance_to(b0) < 25.0])
+	# Bölüm sonu: arabaları bitişe koy.
+	var bit := Dunya._rect(dunya.bolum["bitis"]).get_center()
+	dunya.arabalar[0]["p"] = bit
+	dunya.arabalar[1]["p"] = bit + Vector2(-40, 0)
+	await _bekle(1.6)
+	sonuc.append(["bitişte bölüm sonu paneli", mod == "son"])
+	await _tikla(await _dugme_bul("sonraki", null))
+	sonuc.append(["Sonraki düğmesi 2. bölümü açtı", mod == "oyun" and dunya.bolum_no == 1])
+	if not eski_kayit and FileAccess.file_exists(KAYIT):
+		DirAccess.remove_absolute(KAYIT)
+	var gecen := 0
+	for s: Array in sonuc:
+		printerr(("GECTI " if s[1] else "KALDI ") + str(s[0]))
+		if s[1]:
+			gecen += 1
+	printerr("TIKLA SONUC %d/%d" % [gecen, sonuc.size()])
+	get_tree().quit(0 if gecen == sonuc.size() else 1)
+
+
+func _dugme_bul(eylem: String, veri: Variant) -> Vector2:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for d: Array in arayuz._dugmeler:
+		if d[1] == eylem and d[2] == veri:
+			return (d[0] as Rect2).get_center()
+	return Vector2(-1, -1)
+
+
+func _tikla(p: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = p
+	get_viewport().push_input(m, true)
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.position = p
+	e.pressed = true
+	get_viewport().push_input(e, true)
+	await get_tree().process_frame
+	var b := e.duplicate()
+	b.pressed = false
+	get_viewport().push_input(b, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _tus_olay(k: Key, basili: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.physical_keycode = k
+	e.pressed = basili
+	get_viewport().push_input(e, true)
+
+
+func _tus(k: Key, sure: float) -> void:
+	_tus_olay(k, true)
+	await _bekle(sure)
+	_tus_olay(k, false)
+	await get_tree().process_frame
+
+
+func _tus_iki(k1: Key, k2: Key, sure: float) -> void:
+	_tus_olay(k1, true)
+	_tus_olay(k2, true)
+	await _bekle(sure)
+	_tus_olay(k1, false)
+	_tus_olay(k2, false)
+	await get_tree().process_frame
