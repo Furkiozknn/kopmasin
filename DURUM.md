@@ -66,7 +66,7 @@
 
 - **Mantık testleri:** 172/0. Her bölüm botla bitiyor ve az hata yapıyor.
 - **Gerçek girdi:** `--tikla` 14/14 (menü, seçim, sürüş, Tab, Esc, R, iki kişi tuş ayrımı, bölüm sonu).
-- **Profiller:** 243 bölüm denemesinden 242'si bitti. Ayrıntı `DEGERLENDIRME.md`.
+- **Profiller:** 243 bölüm denemesinden 242'si bitti.
 - **Kare hızı (960x540, vsync kapalı):**
   - Bant ve kollar: ort. 95 fps, en kötü %1: 53.
   - Çukur yolu: ort. 205 fps, en kötü %1: 127.

@@ -45,7 +45,7 @@ godot --headless --path . -s res://testler/calistir.gd
 - `gorunum/`: çizim, kamera, arayüz, kodla üretilen ses
 - `ana.gd`: girdi, döngü, kayıt
 - `testler/`: mantık doğrulamaları, bölümleri botla oynatma, oyuncu profilleri
-- `DURUM.md`: durum, `DEGERLENDIRME.md`: değerlendirme, `REKABET.md`: rakip incelemesi
+- `DURUM.md`: durum
 
 ## Bilinen eksikler
 
