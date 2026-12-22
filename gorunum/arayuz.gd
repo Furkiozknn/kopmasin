@@ -22,6 +22,8 @@ var _font: Font
 var _perde := 0.0
 var _gosterilen_gerilim := 0.0
 var _kb_sec := 0 # klavyeyle seçili kart
+var mesai_rekor: Dictionary = {} # "1"/"2" kişi -> [puan, dalga]
+const MESAI_KART := 9 # bölümlerden sonraki kart: Gece Mesaisi, hep açık
 
 
 func _ready() -> void:
@@ -63,8 +65,9 @@ func bolum_sonu(ozet: Dictionary) -> void:
 
 
 func kart_sec(yon: int) -> void:
-	var n := Bolumler.liste().size()
-	_kb_sec = clampi(_kb_sec + yon, 0, mini(acik_bolum, n - 1))
+	var son := mini(acik_bolum, Bolumler.liste().size() - 1)
+	var h := _kb_sec + yon
+	_kb_sec = MESAI_KART if h > son and yon > 0 else clampi(h, 0, son)
 
 
 func kart_ayarla(no: int) -> void:
@@ -222,16 +225,41 @@ func _secim(e: Vector2) -> void:
 			var y: int = int(yildizlar.get(str(i), 0))
 			for k in 3:
 				_yildiz(r.position + Vector2(kg * 0.5 - 46 + k * 46, 110), 17.0, k < y)
+	var mr := Rect2(bas + Vector2((MESAI_KART % sutun) * (kg + 20.0), (MESAI_KART / sutun) * (kh + 22.0)), Vector2(kg, kh))
+	_mesai_kart(mr)
 	_dugme(Rect2(40, e.y - 80, 160, 50), "Geri", "menu", null, 22)
 	_yazi(Vector2(0, e.y - 40), "Enter: seçili bölüm      Esc: geri", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
+
+
+func _mesai_kart(r: Rect2) -> void:
+	_dugmeler.append([r, "bolum", MESAI_KART])
+	var secili := _kb_sec == MESAI_KART
+	draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.35))
+	draw_rect(r, Color(0.2, 0.2, 0.34).lightened(0.08 if r.has_point(_fare) else 0.0))
+	var l := r.position + r.size - Vector2(36, 38)
+	for k in 3:
+		draw_circle(l, 32.0 - k * 8.0, Color(Renk.LAMBA_ISIK, 0.12))
+	draw_circle(l, 9.0, Renk.LAMBA_ISIK)
+	draw_rect(r, Renk.ALTIN if secili else Renk.MUREKKEP, false, 6.0 if secili else 3.0)
+	_yazi(r.position + Vector2(16, 42), "Gece Mesaisi", 23, Renk.LAMBA_ISIK)
+	_yazi(r.position + Vector2(16, 70), "Halatla robot biç", 17, Renk.YAZI)
+	var rk: Array = mesai_rekor.get(str(oyuncu_sayisi), [])
+	if rk.size() == 2:
+		_yazi(r.position + Vector2(16, 108), "Rekor %d" % int(rk[0]), 20, Renk.ALTIN)
+		_yazi(r.position + Vector2(16, 133), "%d. dalga" % int(rk[1]), 18, Renk.SOLUK)
+	else:
+		_yazi(r.position + Vector2(16, 120), "Hep açık", 18, Renk.SOLUK)
 
 
 func _hud(e: Vector2) -> void:
 	if dunya == null:
 		return
+	var mesai := dunya as Mesai
 	var b := dunya.bolum
 	# Sol üst: bölüm adı.
-	var ad := "%d. %s" % [dunya.bolum_no + 1, b["ad"]]
+	var ad: String = "%d. %s" % [dunya.bolum_no + 1, b["ad"]] if mesai == null else ("Dalga %d" % mesai.dalga if mesai.dalga > 0 else "Gece Mesaisi")
+	if mesai != null and mesai.dalga > 0:
+		_yazi(Vector2(150, 40), "Kalan robot %d" % mesai.kalan_robot(), 20, Renk.SOLUK, -1, HORIZONTAL_ALIGNMENT_LEFT, 6)
 	_yazi(Vector2(22, 40), ad, 26, Renk.YAZI, -1, HORIZONTAL_ALIGNMENT_LEFT, 7)
 	# Orta üst: halat gerilimi.
 	var g := _gosterilen_gerilim
@@ -244,12 +272,10 @@ func _hud(e: Vector2) -> void:
 	draw_rect(Rect2(bar.position + Vector2(4, 4), Vector2((bar.size.x - 8) * clampf(g, 0.0, 1.0), bar.size.y - 8)), renk)
 	draw_rect(bar, Renk.MUREKKEP, false, 3.0)
 	_yazi(Vector2(bar.position.x, bar.end.y + 22), "HALAT", 18, Renk.YAZI, bar.size.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
-	# Sağ üst: süre ve cıvata.
-	var hedef: float = b.get("hedef_sn", 60.0)
-	var sure_renk := Renk.YAZI if dunya.t <= hedef else Renk.SOLUK
-	_yazi(Vector2(e.x - 260, 40), sure_yazi(dunya.t) + "  /  " + sure_yazi(hedef), 26, sure_renk, 240, HORIZONTAL_ALIGNMENT_RIGHT, 7)
-	var cv := "Cıvata %d/%d" % [dunya.alinan_civata(), dunya.civatalar.size()]
-	_yazi(Vector2(e.x - 260, 72), cv, 22, Renk.CIVATA, 240, HORIZONTAL_ALIGNMENT_RIGHT, 6)
+	if mesai != null:
+		_mesai_puan(e, mesai)
+	else:
+		_sure_civata(e, b)
 	# Bildirimler.
 	var y := 120.0
 	for n: Dictionary in _bildirim:
@@ -271,6 +297,21 @@ func _hud(e: Vector2) -> void:
 	_yazi(Vector2(0, e.y - 14), tus, 17, Color(Renk.YAZI, 0.75), e.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
 
 
+func _sure_civata(e: Vector2, b: Dictionary) -> void:
+	# Sağ üst: süre ve cıvata.
+	var hedef: float = b.get("hedef_sn", 60.0)
+	var sure_renk := Renk.YAZI if dunya.t <= hedef else Renk.SOLUK
+	_yazi(Vector2(e.x - 260, 40), sure_yazi(dunya.t) + "  /  " + sure_yazi(hedef), 26, sure_renk, 240, HORIZONTAL_ALIGNMENT_RIGHT, 7)
+	var cv := "Cıvata %d/%d" % [dunya.alinan_civata(), dunya.civatalar.size()]
+	_yazi(Vector2(e.x - 260, 72), cv, 22, Renk.CIVATA, 240, HORIZONTAL_ALIGNMENT_RIGHT, 6)
+
+
+func _mesai_puan(e: Vector2, m: Mesai) -> void:
+	_yazi(Vector2(e.x - 260, 42), str(m.puan), 32, Renk.ALTIN, 240, HORIZONTAL_ALIGNMENT_RIGHT, 8)
+	if m.kombo > 1:
+		_yazi(Vector2(e.x - 420, 40), "x%d" % mini(m.kombo, 8), 26 + mini(m.kombo, 8), Renk.CIVATA, 240, HORIZONTAL_ALIGNMENT_RIGHT, 7)
+
+
 func _duraklat(e: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, e), Color(Renk.MUREKKEP, 0.5))
 	var r := Rect2(e.x * 0.5 - 200, e.y * 0.5 - 170, 400, 340)
@@ -279,7 +320,7 @@ func _duraklat(e: Vector2) -> void:
 	var x := r.position.x + 60
 	var g := r.size.x - 120
 	_dugme(Rect2(x, r.position.y + 90, g, 48), "Devam", "surdur", null, 24, true)
-	_dugme(Rect2(x, r.position.y + 150, g, 48), "Bölümü baştan", "tekrar", null, 22)
+	_dugme(Rect2(x, r.position.y + 150, g, 48), "Baştan" if dunya is Mesai else "Bölümü baştan", "tekrar", null, 22)
 	_dugme(Rect2(x, r.position.y + 210, g, 48), "Bölümler", "secim", null, 22)
 	_dugme(Rect2(x, r.position.y + 270, g * 0.48, 40), "Menü", "menu", null, 20)
 	_dugme(Rect2(x + g * 0.52, r.position.y + 270, g * 0.48, 40), "Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", null, 18)
@@ -289,6 +330,9 @@ func _son_panel(e: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, e), Color(Renk.MUREKKEP, 0.45))
 	var r := Rect2(e.x * 0.5 - 270, e.y * 0.5 - 220, 540, 440)
 	_panel(r)
+	if _son.has("mesai"):
+		_mesai_son(r)
+		return
 	var son_bolum: bool = _son.get("son_bolum", false)
 	_yazi(Vector2(r.position.x, r.position.y + 58), "Hepsi bitti!" if son_bolum else "Bölüm tamam!", 38, Renk.ALTIN, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 9)
 	var y: int = _son.get("yildiz", 1)
@@ -323,3 +367,19 @@ func _son_panel(e: Vector2) -> void:
 func _satir(r: Rect2, y: float, ad: String, deger: String, renk: Color) -> void:
 	_yazi(Vector2(r.position.x + 60, y), ad, 22, Renk.SOLUK)
 	_yazi(Vector2(r.position.x + 180, y), deger, 22, renk)
+
+
+func _mesai_son(r: Rect2) -> void:
+	_yazi(Vector2(r.position.x, r.position.y + 58), "Şantiye karardı", 38, Renk.ALTIN, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 9)
+	var sayi := int(float(_son["puan"]) * clampf(_son_t / 0.8, 0.0, 1.0))
+	_yazi(Vector2(r.position.x, r.position.y + 128), str(sayi), 58, Renk.YAZI, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 9)
+	var rekor: bool = _son["yeni_rekor"]
+	_yazi(Vector2(r.position.x, r.position.y + 160), "Yeni rekor!" if rekor else "Rekor %d" % int(_son["rekor"]), 22, Renk.IYI if rekor else Renk.SOLUK, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
+	var y := r.position.y + 204
+	_satir(r, y, "Dayanma", "%d. dalga, %s" % [_son["dalga"], sure_yazi(_son["t"])], Renk.YAZI)
+	_satir(r, y + 34, "Biçilen", "%d robot" % _son["bicilen"], Renk.YAZI)
+	_satir(r, y + 68, "En kombo", "x%d" % _son["kombo"], Renk.YAZI)
+	_satir(r, y + 102, "Kopma", "hiç kopmadı" if _son["kopma"] == 0 else str(_son["kopma"]), Renk.IYI if _son["kopma"] == 0 else Renk.YAZI)
+	var x := r.position.x + 30
+	_dugme(Rect2(x, r.end.y - 74, 280, 50), "Yeni mesai (Enter)", "tekrar", null, 22, true)
+	_dugme(Rect2(x + 300, r.end.y - 74, 180, 50), "Liste", "secim", null, 22)

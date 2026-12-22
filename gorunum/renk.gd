@@ -47,3 +47,10 @@ const ALTIN := Color(0.97, 0.79, 0.2)
 const IYI := Color(0.45, 0.85, 0.45)
 const KOTU := Color(0.95, 0.35, 0.28)
 const TOZ := Color(0.82, 0.78, 0.7)
+
+# Gece Mesaisi
+const GECE := Color(0.52, 0.55, 0.74) # lambalar tam yanarken
+const GECE_KOYU := Color(0.27, 0.28, 0.46) # lambalar sönerken
+const LAMBA_ISIK := Color(1.0, 0.86, 0.55)
+const ROBOT := {"kacak": Color(0.62, 0.5, 0.86), "kova": Color(0.55, 0.62, 0.72), "makas": Color(0.93, 0.42, 0.5)}
+const ROBOT_GOZ := Color(1.0, 0.32, 0.25)

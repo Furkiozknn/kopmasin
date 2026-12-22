@@ -21,6 +21,8 @@ var _son_t := -1.0 # bitişten sonra panel gecikmesi
 var yildizlar: Dictionary = {}
 var sureler: Dictionary = {}
 var acik_bolum := 0
+var mesai_rekor: Dictionary = {} # "1"/"2" kişi -> [puan, dalga]
+var _oto_r := RandomNumberGenerator.new()
 var _args: Dictionary = {}
 var _oto := false
 
@@ -73,11 +75,22 @@ func _menu_dunyasi() -> void:
 	arayuz.dunya = dunya
 
 
+func mesai_ac(tohum: int = -1) -> void:
+	var m := Mesai.new()
+	m.basla(tohum if tohum >= 0 else randi())
+	dunya = m
+	_oyuna_gir()
+
+
 func bolum_ac(no: int) -> void:
 	var liste := Bolumler.liste()
 	no = clampi(no, 0, liste.size() - 1)
 	dunya = Dunya.new()
 	dunya.kur(liste[no], no)
+	_oyuna_gir()
+
+
+func _oyuna_gir() -> void:
 	aktif = 0
 	yardimci = Bot.new(0.85, 1.0)
 	_tuslar = {}
@@ -104,8 +117,9 @@ func _secime_git() -> void:
 	arayuz.oyuncu_sayisi = oyuncu_sayisi
 	arayuz.yildizlar = yildizlar
 	arayuz.acik_bolum = acik_bolum
+	arayuz.mesai_rekor = mesai_rekor
 	arayuz.kart_ayarla(mini(acik_bolum, Bolumler.liste().size() - 1))
-	if dunya == null or dunya.bolum_no != 0 or _menu_botlar.is_empty():
+	if dunya == null or dunya is Mesai or dunya.bolum_no != 0 or _menu_botlar.is_empty():
 		_menu_dunyasi()
 
 
@@ -119,7 +133,10 @@ func _istek(eylem: String, veri: Variant) -> void:
 			oyuncu_sayisi = 3 - oyuncu_sayisi
 			arayuz.oyuncu_sayisi = oyuncu_sayisi
 		"bolum":
-			bolum_ac(int(veri))
+			if int(veri) == arayuz.MESAI_KART:
+				mesai_ac()
+			else:
+				bolum_ac(int(veri))
 		"ses":
 			ses.acik = not ses.acik
 			arayuz.ses_acik = ses.acik
@@ -134,7 +151,10 @@ func _istek(eylem: String, veri: Variant) -> void:
 			mod = "oyun"
 			arayuz.mod = "oyun"
 		"tekrar":
-			bolum_ac(dunya.bolum_no)
+			if dunya is Mesai:
+				mesai_ac()
+			else:
+				bolum_ac(dunya.bolum_no)
 		"sonraki":
 			bolum_ac(dunya.bolum_no + 1)
 
@@ -200,7 +220,9 @@ func _tus_eylemi(k: int) -> void:
 				_istek("tekrar", null)
 		"son":
 			if k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-				if arayuz._son.get("son_bolum", false):
+				if dunya is Mesai:
+					_istek("tekrar", null)
+				elif arayuz._son.get("son_bolum", false):
 					_istek("secim", null)
 				else:
 					_istek("sonraki", null)
@@ -228,7 +250,9 @@ func _girdiler(dt: float) -> Array:
 		return [_sema(wasd[0], wasd[1], wasd[2], wasd[3]), _sema(oklar[0], oklar[1], oklar[2], oklar[3])]
 	var ben := _sema(wasd[0] + oklar[0], wasd[1] + oklar[1], wasd[2] + oklar[2], wasd[3] + oklar[3])
 	var o: Dictionary
-	if _basili([KEY_SPACE]):
+	if dunya is Mesai:
+		o = {"gaz": 0.0, "don": 0.0, "fren": true} if _basili([KEY_SPACE]) else Mesai.kanat_girdi(dunya, 1 - aktif)
+	elif _basili([KEY_SPACE]):
 		o = {"gaz": 0.0, "don": 0.0, "fren": true}
 		yardimci.takip_girdi(dunya, 1 - aktif, 0.0) # izi güncel tut
 		o = {"gaz": 0.0, "don": 0.0, "fren": true}
@@ -255,7 +279,9 @@ func _process(dt: float) -> void:
 			_bekle_t -= dt
 		else:
 			var g: Array
-			if _oto:
+			if _oto and dunya is Mesai:
+				g = [Mesai.avci_girdi(dunya, 0, 0.9, _oto_r), Mesai.kanat_girdi(dunya, 1)]
+			elif _oto:
 				g = [_oto_botlar[0].rota_girdi(dunya, 0, dt), _oto_botlar[1].takip_girdi(dunya, 1, dt)]
 			else:
 				g = _girdiler(dt)
@@ -284,7 +310,8 @@ func _olaylari_isle() -> void:
 				if oyuncu_sayisi == 1:
 					kim = "Sen" if s == aktif else "Yardımcı"
 				arayuz.bildir("Halat koptu! %s çekti." % kim, Renk.ARABA[s])
-				_sifirlandi()
+				if not (dunya is Mesai):
+					_sifirlandi()
 			"dustu":
 				ses.cal("dustu")
 				var i: int = o["i"]
@@ -309,6 +336,30 @@ func _olaylari_isle() -> void:
 			"bitti":
 				ses.cal("bitti")
 				_son_t = 1.1
+			"bicildi":
+				ses.cal("bicti", 0.85 + 0.08 * mini(int(o["kombo"]), 8))
+			"robot_sarsildi":
+				ses.cal("sarsildi")
+			"makas_tuttu":
+				ses.cal("makas")
+			"makas_kesti":
+				ses.cal("koptu")
+				arayuz.bildir("Makas halatı kesti!", Renk.KOTU, 1.8)
+			"kemirdi":
+				ses.cal("kemir")
+			"lamba_sondu":
+				ses.cal("sondu")
+			"tamir":
+				ses.cal("kontrol")
+			"dalga":
+				ses.cal("dalga")
+				var yeni: Dictionary = {2: "Makaslar halatı keser: ezin ya da hızla savurun!", 3: "Kovalar iki vuruşta düşer."}
+				arayuz.bildir("%d. dalga" % int(o["n"]), Renk.LAMBA_ISIK, 2.0)
+				if yeni.has(int(o["n"])):
+					arayuz.bildir(yeni[int(o["n"])], Renk.YAZI, 4.0)
+			"mesai_bitti":
+				ses.cal("dustu")
+				_son_t = 1.4
 
 
 func _sifirlandi() -> void:
@@ -323,7 +374,21 @@ func _sifirlandi() -> void:
 		_oto_botlar[0].sira = Bot.rota_bas(dunya.bolum, dunya.kontrol)
 
 
+func _mesai_sonu(m: Mesai) -> void:
+	var anahtar := str(oyuncu_sayisi)
+	var eski: int = int((mesai_rekor.get(anahtar, [0, 0]) as Array)[0])
+	if m.puan > eski:
+		mesai_rekor[anahtar] = [m.puan, m.dalga]
+		_kaydet()
+	mod = "son"
+	arayuz.bolum_sonu({"mesai": true, "puan": m.puan, "rekor": eski, "yeni_rekor": m.puan > eski, "dalga": m.dalga, "t": m.t,
+		"bicilen": m.bicilen, "kombo": m.en_kombo, "kopma": m.kopma_sayisi})
+
+
 func _bolum_sonu() -> void:
+	if dunya is Mesai:
+		_mesai_sonu(dunya)
+		return
 	var no := dunya.bolum_no
 	var y := dunya.yildiz()
 	var anahtar := str(no)
@@ -346,7 +411,7 @@ func _kaydet() -> void:
 		return
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"yildiz": yildizlar, "sure": sureler, "acik": acik_bolum, "ses": ses.acik}))
+		f.store_string(JSON.stringify({"yildiz": yildizlar, "sure": sureler, "acik": acik_bolum, "ses": ses.acik, "mesai": mesai_rekor}))
 
 
 func _yukle() -> void:
@@ -362,6 +427,8 @@ func _yukle() -> void:
 	yildizlar = d.get("yildiz", {})
 	sureler = d.get("sure", {})
 	acik_bolum = int(d.get("acik", 0))
+	if d.get("mesai") is Dictionary:
+		mesai_rekor = d["mesai"]
 	ses.acik = bool(d.get("ses", true))
 	arayuz.ses_acik = ses.acik
 
@@ -383,6 +450,21 @@ func _otomatik_baslat() -> void:
 		_ekran_al()
 		return
 	oyuncu_sayisi = int(_args.get("kisi", "2"))
+	if str(_args.get("bolum", "")) == "mesai":
+		_oto = true
+		mesai_ac(int(_args.get("tohum", "3")))
+		while dunya.t < float(_args.get("sn", "0")) and not dunya.bitti:
+			dunya.adim(1.0 / 60.0, [Mesai.avci_girdi(dunya, 0, 0.9, _oto_r), Mesai.kanat_girdi(dunya, 1)])
+		dunya.olaylar = []
+		if m == "son":
+			_bolum_sonu()
+			arayuz._son_t = 5.0
+		if _args.has("olc"):
+			await _olc(float(_args["olc"]))
+			return
+		await _bekle(float(_args.get("bekle", "1.5")))
+		_ekran_al()
+		return
 	bolum_ac(int(_args.get("bolum", "0")))
 	_oto = true
 	var b := dunya.bolum
@@ -536,6 +618,26 @@ func _tikla_testi() -> void:
 	sonuc.append(["bitişte bölüm sonu paneli", mod == "son"])
 	await _tikla(await _dugme_bul("sonraki", null))
 	sonuc.append(["Sonraki düğmesi 2. bölümü açtı", mod == "oyun" and dunya.bolum_no == 1])
+	# Gece Mesaisi: kilitsiz kart, sürüş, R, lambalar sönünce panel ve tekrar.
+	_istek("menu", null)
+	await _tikla(await _dugme_bul("kisi", 1))
+	await _tikla(await _dugme_bul("bolum", arayuz.MESAI_KART))
+	sonuc.append(["Gece Mesaisi kartı kipi açtı", mod == "oyun" and dunya is Mesai])
+	var m0: Vector2 = dunya.arabalar[0]["p"]
+	await _tus(KEY_W, 0.6)
+	sonuc.append(["mesaide W ile sürülür", (dunya.arabalar[0]["p"] as Vector2).distance_to(m0) > 40.0])
+	await _tus(KEY_R, 0.05)
+	sonuc.append(["R yeni mesai açtı", dunya is Mesai and dunya.t < 0.2])
+	var ms: Mesai = dunya
+	for l: Dictionary in ms.lambalar:
+		l["can"] = 1
+		var rb := ms.dogur("kacak", (l["p"] as Vector2) + Vector2(0, 30))
+		rb["dogus"] = 0.0
+		rb["kemir_t"] = Mesai.KEMIRME
+	await _bekle(2.2)
+	sonuc.append(["lambalar sönünce mesai paneli", mod == "son" and arayuz._son.has("mesai")])
+	await _tikla(await _dugme_bul("tekrar", null))
+	sonuc.append(["Yeni mesai düğmesi", mod == "oyun" and dunya is Mesai and not dunya.bitti])
 	if not eski_kayit and FileAccess.file_exists(KAYIT):
 		DirAccess.remove_absolute(KAYIT)
 	var gecen := 0

@@ -17,6 +17,11 @@ var _halat_yan := 1.0
 var _sarsinti := 0.0
 var _lekeler: Array = []
 var _toz_t: Array = [0.0, 0.0]
+# Gece Mesaisi: karanlık, lamba ve far ışıkları; _ust ışıktan etkilenmeyen üst çizim (göz, halka, yazı).
+const HUD_PAY := 62.0
+var _gece: CanvasModulate
+var _isiklar: Array = [] # lambalar, sonra iki far
+var _ust := Node2D.new()
 
 
 func _ready() -> void:
@@ -24,6 +29,12 @@ func _ready() -> void:
 	add_child(kamera)
 	kamera.enabled = true
 	kamera.position_smoothing_enabled = false
+	var m := CanvasItemMaterial.new()
+	m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_ust.material = m
+	_ust.z_index = 5
+	_ust.draw.connect(_ust_ciz)
+	add_child(_ust)
 
 
 func kur(d: Dunya) -> void:
@@ -39,6 +50,7 @@ func kur(d: Dunya) -> void:
 	var b: Array = d.bolum["boyut"]
 	for k in 26:
 		_lekeler.append([Vector2(r.randf_range(40, b[0] - 40), r.randf_range(40, b[1] - 40)), r.randf_range(18, 60), r.randf_range(0.25, 0.6)])
+	_gece_kur()
 	kamera.position = _hedef()
 	kamera.zoom = Vector2.ONE * _zoom()
 	queue_redraw()
@@ -48,11 +60,15 @@ func _zoom() -> float:
 	if sabit_zoom > 0.0:
 		return sabit_zoom
 	var ekran := get_viewport_rect().size
+	if dunya is Mesai:
+		return minf(ekran.x / Mesai.ALAN.x, (ekran.y - HUD_PAY) / Mesai.ALAN.y)
 	# Küçük pencerede de iki araba ve çevresi okunur kalsın.
 	return clampf(ekran.y / 540.0, 1.0, 1.6)
 
 
 func _hedef() -> Vector2:
+	if dunya is Mesai:
+		return Mesai.ALAN * 0.5 - Vector2(0, HUD_PAY * 0.5 / _zoom())
 	var a: Vector2 = dunya.arabalar[0]["p"]
 	var b: Vector2 = dunya.arabalar[1]["p"]
 	var v: Vector2 = ((dunya.arabalar[0]["v"] as Vector2) + (dunya.arabalar[1]["v"] as Vector2)) * 0.5
@@ -119,7 +135,10 @@ func guncelle(dt: float) -> void:
 	if istek == 0.0:
 		istek = _halat_yan
 	_halat_yan = move_toward(_halat_yan, istek, dt * 1.5)
+	if dunya is Mesai:
+		_gece_guncelle(dt)
 	queue_redraw()
+	_ust.queue_redraw()
 
 
 func _parca_ekle(p: Vector2, v: Vector2, omur: float, tur: String, renk: Color, boy: float) -> void:
@@ -178,6 +197,36 @@ func olay(o: Dictionary) -> void:
 		"kurtuldu":
 			var a2: Dictionary = dunya.arabalar[int(o["i"])]
 			yazi((a2["p"] as Vector2) + Vector2(0, -34), "Kurtuldum!", Renk.IYI, 1.0)
+		"bicildi":
+			var n: Vector2 = o["n"]
+			var kombo: int = o["kombo"]
+			sars(minf(6.0, 1.5 + kombo * 0.6))
+			for k in 9:
+				var y2 := n.rotated(randf_range(-0.9, 0.9))
+				_parca_ekle(p, y2 * randf_range(120, 380), randf_range(0.35, 0.8), "lif" if k % 2 == 0 else "kivilcim", Renk.ROBOT[o["robot"]] if k % 3 else Renk.LAMBA_ISIK, randf_range(4, 8))
+			yazi(p + Vector2(0, -18), "+%d" % int(o["puan"]) + ("  x%d" % kombo if kombo > 1 else ""), Renk.CIVATA if kombo > 2 else Renk.YAZI, 0.9)
+		"robot_sarsildi":
+			for k in 5:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(60, 180), 0.3, "kivilcim", Renk.IKAZ, 4.0)
+		"makas_tuttu":
+			yazi(p + Vector2(0, -26), "Kesiyor!", Renk.GERGIN, 1.0)
+		"makas_kesti":
+			for k in 10:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(80, 260), 0.6, "lif", Renk.HALAT, 7.0)
+		"baglandi":
+			yazi(p + Vector2(0, -20), "Bağlandı", Renk.IYI, 0.8)
+		"kemirdi":
+			for k in 3:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(50, 130), 0.3, "kivilcim", Renk.LAMBA_ISIK, 3.0)
+		"lamba_sondu":
+			sars(9.0)
+			yazi(p + Vector2(0, -40), "Lamba söndü!", Renk.KOTU, 1.6)
+			for k in 18:
+				_parca_ekle(p, Vector2.from_angle(randf() * TAU) * randf_range(80, 300), randf_range(0.4, 0.9), "kivilcim", Renk.LAMBA_ISIK, 5.0)
+		"tamir":
+			yazi(p + Vector2(0, -26), "Tamir!", Renk.IYI, 1.2)
+			for k in 10:
+				_parca_ekle(p, Vector2.from_angle(k * TAU / 10.0) * 130.0, 0.5, "kivilcim", Renk.IYI, 4.0)
 		"bitti":
 			for k in 50:
 				var renk: Color = [Renk.ARABA[0], Renk.ARABA[1], Renk.CIVATA, Renk.YAZI][k % 4]
@@ -205,7 +254,8 @@ func _draw() -> void:
 	var ks: Array = b.get("kontroller", [])
 	for i in ks.size():
 		_kontrol_alani(Dunya._rect(ks[i]), i <= dunya.kontrol)
-	_bitis(Dunya._rect(b["bitis"]))
+	if b.has("bitis"):
+		_bitis(Dunya._rect(b["bitis"]))
 	for iz: Array in _izler:
 		draw_line(iz[0], iz[1], Color(Renk.MUREKKEP, 0.28 * (1.0 - iz[2] / 9.0)), 4.0)
 	# Dolgu kasaları zeminin parçası olur.
@@ -232,7 +282,10 @@ func _draw() -> void:
 			if int(k.get("oturdu", -1)) >= 0:
 				var r := Veri.KASA_R + 4.0
 				draw_rect(Rect2((k["p"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0 + Vector2(0, 6)), Renk.PLAKA_BASILI, false, 3.0)
-	_halat()
+	if dunya is Mesai:
+		_mesai_ciz(dunya)
+	else:
+		_halat()
 	for i in 2:
 		var a: Dictionary = dunya.arabalar[i]
 		var s := 1.0
@@ -243,18 +296,8 @@ func _draw() -> void:
 		araba(self, a["p"], a["a"], i, s, koy, float(a.get("don", 0.0)))
 	for k: Dictionary in dunya.kollar:
 		_kol(k)
-	if yazilar_acik:
-		for i in 2:
-			var et: String = etiketler[i]
-			if et == "":
-				continue
-			var q: Vector2 = (dunya.arabalar[i]["p"] as Vector2) + Vector2(0, -36)
-			var gen := _font.get_string_size(et, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
-			var r := Rect2(q - Vector2(gen * 0.5, 11), Vector2(gen, 20))
-			draw_rect(r, Renk.ARABA[i])
-			draw_rect(r, Renk.MUREKKEP, false, 2.0)
-			draw_colored_polygon(PackedVector2Array([q + Vector2(-5, 9), q + Vector2(5, 9), q + Vector2(0, 15)]), Renk.MUREKKEP)
-			draw_string(_font, Vector2(r.position.x, q.y + 5), et, HORIZONTAL_ALIGNMENT_CENTER, gen, 16, Renk.MUREKKEP)
+	if yazilar_acik and not (dunya is Mesai):
+		_etiket_ciz(self)
 	for d: Dictionary in _dusen:
 		var t: float = d["t"] / 0.9
 		draw_circle(d["p"], 30.0 * (1.0 - t * 0.5), Color(0, 0, 0, 0.35 * (1.0 - t)))
@@ -272,17 +315,31 @@ func _draw() -> void:
 				draw_line((p["p"] as Vector2) - u2, (p["p"] as Vector2) + u2, Color(p["renk"], minf(1.0, o * 2.0)), 4.0)
 			_:
 				draw_circle(p["p"], float(p["boy"]) * o, Color(p["renk"], o))
-	if yazilar_acik:
+	if yazilar_acik and not (dunya is Mesai):
 		for y: Dictionary in _yazilar:
 			var al: float = clampf(float(y["omur"]) * 2.0, 0.0, 1.0)
 			_yazi(y["p"], y["metin"], 22, Color(y["renk"], al), true)
 
 
-func _yazi(p: Vector2, metin: String, boy: int, renk: Color, orta: bool = false) -> void:
+func _etiket_ciz(c: CanvasItem) -> void:
+	for i in 2:
+		var et: String = etiketler[i]
+		if et == "":
+			continue
+		var q: Vector2 = (dunya.arabalar[i]["p"] as Vector2) + Vector2(0, -36)
+		var gen := _font.get_string_size(et, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
+		var r := Rect2(q - Vector2(gen * 0.5, 11), Vector2(gen, 20))
+		c.draw_rect(r, Renk.ARABA[i])
+		c.draw_rect(r, Renk.MUREKKEP, false, 2.0)
+		c.draw_colored_polygon(PackedVector2Array([q + Vector2(-5, 9), q + Vector2(5, 9), q + Vector2(0, 15)]), Renk.MUREKKEP)
+		c.draw_string(_font, Vector2(r.position.x, q.y + 5), et, HORIZONTAL_ALIGNMENT_CENTER, gen, 16, Renk.MUREKKEP)
+
+
+func _yazi(p: Vector2, metin: String, boy: int, renk: Color, orta: bool = false, c: CanvasItem = self) -> void:
 	var gen := _font.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	var q := p - Vector2(gen * 0.5 if orta else 0.0, 0)
-	draw_string_outline(_font, q, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 6, Color(Renk.MUREKKEP, renk.a))
-	draw_string(_font, q, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
+	c.draw_string_outline(_font, q, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 6, Color(Renk.MUREKKEP, renk.a))
+	c.draw_string(_font, q, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
 
 
 func _zemin(alan: Rect2) -> void:
@@ -559,3 +616,184 @@ static func araba(c: CanvasItem, p: Vector2, aci: float, i: int, s: float = 1.0,
 	c.draw_circle(Vector2(20, 7), 2.5, Renk.IKAZ.lerp(Renk.MUREKKEP, koy))
 	c.draw_circle(Vector2(-23, 0), 4.0, Renk.MUREKKEP)
 	c.draw_set_transform(Vector2.ZERO)
+
+
+# ---------------------------------------------------------------- Gece Mesaisi
+
+func _gece_kur() -> void:
+	for l: Sprite2D in _isiklar:
+		l.queue_free()
+	_isiklar = []
+	if _gece != null:
+		_gece.queue_free()
+		_gece = null
+	if not (dunya is Mesai):
+		return
+	_gece = CanvasModulate.new()
+	_gece.color = Renk.GECE
+	add_child(_gece)
+	for l: Dictionary in (dunya as Mesai).lambalar:
+		_isiklar.append(_isik_ekle(l["p"], _yuvarlak_isik(), 3.4, Renk.LAMBA_ISIK))
+	for i in 2:
+		_isiklar.append(_isik_ekle(Vector2.ZERO, _far_isik(), 2.0, Color(1, 0.95, 0.8)))
+	_gece_guncelle(1.0)
+
+
+## Işık, üste eklenen (additive) yumuşak bir leke: gerçek 2B ışıktan çok daha ucuz, web'de kare hızını düşürmez.
+func _isik_ekle(p: Vector2, doku: Texture2D, olcek: float, renk: Color) -> Sprite2D:
+	var l := Sprite2D.new()
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	l.material = m
+	l.texture = doku
+	l.scale = Vector2.ONE * olcek
+	l.modulate = renk
+	l.position = p
+	add_child(l)
+	return l
+
+
+static func _yuvarlak_isik() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(0, 0, 0, 1))
+	g.add_point(0.35, Color(0.5, 0.5, 0.5))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 128
+	t.height = 128
+	return t
+
+
+## Far konisi: dokunun ortasından sağa açılır.
+static func _far_isik() -> Texture2D:
+	var n := 128
+	var img := Image.create(n * 2, n * 2, false, Image.FORMAT_RGBA8)
+	for y in n * 2:
+		for x in n * 2:
+			var v := Vector2(x - n, y - n)
+			var g := 0.0
+			if v.x > 0.0:
+				var u := v.length() / n
+				g = clampf(1.0 - absf(v.angle()) / 0.5, 0.0, 1.0) * clampf(1.0 - u, 0.0, 1.0) * clampf(v.x / 14.0, 0.0, 1.0)
+			img.set_pixel(x, y, Color(g, g, g, 1.0))
+	return ImageTexture.create_from_image(img)
+
+
+func _gece_guncelle(dt: float) -> void:
+	var m: Mesai = dunya
+	_gece.color = _gece.color.lerp(Renk.GECE_KOYU.lerp(Renk.GECE, m.isik()), 1.0 - exp(-3.0 * dt))
+	for i in m.lambalar.size():
+		var l: Dictionary = m.lambalar[i]
+		var hedef := 0.0 if int(l["can"]) <= 0 else 0.35 + 0.5 * float(l["can"]) / Mesai.LAMBA_CAN
+		if float(l["sars"]) > 0.0 and fmod(zaman, 0.12) < 0.06:
+			hedef *= 0.4
+		_isiklar[i].self_modulate = Color(hedef, hedef, hedef) * 0.6
+	for i in 2:
+		var a: Dictionary = m.arabalar[i]
+		var f: Sprite2D = _isiklar[m.lambalar.size() + i]
+		f.rotation = a["a"]
+		f.position = (a["p"] as Vector2) + Vector2.from_angle(a["a"]) * 18.0
+		f.self_modulate = Color(0.45, 0.45, 0.45)
+
+
+func _mesai_ciz(m: Mesai) -> void:
+	for l: Dictionary in m.lambalar:
+		var p: Vector2 = l["p"]
+		var yanik := int(l["can"]) > 0
+		draw_circle(p + Vector2(6, 8), Mesai.LAMBA_R, Color(0, 0, 0, 0.25))
+		draw_circle(p, Mesai.LAMBA_R, Renk.DUVAR_YAN)
+		draw_arc(p, Mesai.LAMBA_R, 0, TAU, 28, Renk.MUREKKEP, 3.0)
+		for k in 4:
+			var u := Vector2.from_angle(k * PI / 2.0 + PI / 4.0)
+			draw_line(p + u * 12.0, p + u * 21.0, Renk.MUREKKEP, 4.0)
+		draw_circle(p, 13.0, Renk.MUREKKEP)
+		if not yanik:
+			draw_circle(p, 10.0, Renk.DIS.lightened(0.15))
+	for k: Dictionary in m.kitler:
+		if float(k["omur"]) < 3.0 and fmod(zaman, 0.3) < 0.12:
+			continue
+		var q: Vector2 = k["p"]
+		var r := Rect2(q - Vector2(15, 12), Vector2(30, 24))
+		draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.25))
+		draw_rect(r, Renk.IYI)
+		draw_rect(r, Renk.MUREKKEP, false, 3.0)
+		draw_rect(Rect2(q - Vector2(9, 3), Vector2(18, 6)), Renk.YAZI)
+		draw_rect(Rect2(q - Vector2(3, 9), Vector2(6, 18)), Renk.YAZI)
+	if m.halatsiz_t <= 0.0:
+		_halat()
+	for r: Dictionary in m.robotlar:
+		_robot(r)
+
+
+func _robot(r: Dictionary) -> void:
+	var p: Vector2 = r["p"]
+	var dogus: float = maxf(0.0, r["dogus"])
+	var s := (1.0 - dogus / Mesai.DOGUS_SURE) if dogus > 0.0 else 1.0
+	var b := float(r["r"]) * maxf(0.15, s)
+	var v: Vector2 = r["v"]
+	var renk: Color = Renk.ROBOT[r["tur"]]
+	var adim := sin(zaman * 14.0 + p.x * 0.1) * 3.0 * clampf(v.length() / 40.0, 0.0, 1.0)
+	draw_circle(p + Vector2(4, 6), b, Color(0, 0, 0, 0.25))
+	var yan := Vector2.from_angle(v.angle()).orthogonal() if v.length() > 5.0 else Vector2.RIGHT
+	for k: float in [-1.0, 1.0]:
+		var ayak := p + yan * k * b * 0.85 + yan.orthogonal() * adim * k
+		draw_circle(ayak, b * 0.34, Renk.MUREKKEP)
+	match r["tur"]:
+		"kova":
+			var kr := Rect2(p - Vector2(b, b) * 0.9, Vector2(b, b) * 1.8)
+			draw_rect(kr.grow(3), Renk.MUREKKEP)
+			draw_rect(kr, renk if int(r["can"]) > 1 else renk.darkened(0.25))
+			draw_rect(kr.grow(-5), renk.lightened(0.2), false, 3.0)
+			if int(r["can"]) == 1:
+				draw_polyline(PackedVector2Array([kr.position + Vector2(4, 2), p + Vector2(-2, -2), p + Vector2(5, 4), kr.end - Vector2(3, 6)]), Renk.MUREKKEP, 2.5)
+		"makas":
+			var u := Vector2.from_angle(v.angle()) if float(r["kes_t"]) <= 0.0 else yan
+			var ac := 0.25 + 0.35 * absf(sin(zaman * (22.0 if float(r["kes_t"]) > 0.0 else 8.0)))
+			for k: float in [-1.0, 1.0]:
+				draw_line(p, p + u.rotated(ac * k) * b * 2.1, Renk.MUREKKEP, 7.0)
+				draw_line(p, p + u.rotated(ac * k) * b * 2.0, Renk.BAYRAK_A, 4.0)
+			draw_circle(p, b + 2.5, Renk.MUREKKEP)
+			draw_circle(p, b, renk)
+		_:
+			draw_circle(p, b + 2.5, Renk.MUREKKEP)
+			draw_circle(p, b, renk)
+			draw_line(p + Vector2(0, -b), p + Vector2(0, -b - 7), Renk.MUREKKEP, 3.0)
+
+
+## Karanlıktan etkilenmeyenler: ampul, can halkası, robot gözleri, doğuş uyarısı, kesme halkası, yazılar.
+func _ust_ciz() -> void:
+	if not (dunya is Mesai):
+		return
+	var m: Mesai = dunya
+	for l: Dictionary in m.lambalar:
+		var p: Vector2 = l["p"]
+		var oran := float(l["can"]) / Mesai.LAMBA_CAN
+		if oran > 0.0:
+			_ust.draw_circle(p, 10.0, Renk.LAMBA_ISIK)
+			_ust.draw_circle(p, 5.0, Color.WHITE)
+		_ust.draw_arc(p, 33.0, 0, TAU, 32, Color(Renk.MUREKKEP, 0.7), 7.0)
+		var renk := Renk.KOTU.lerp(Renk.IYI, clampf(oran * 1.4 - 0.3, 0.0, 1.0))
+		if float(l["sars"]) > 0.2:
+			renk = Color.WHITE
+		_ust.draw_arc(p, 33.0, -PI / 2.0, -PI / 2.0 + TAU * oran, 32, renk, 5.0)
+	for r: Dictionary in m.robotlar:
+		var p: Vector2 = r["p"]
+		if float(r["dogus"]) > 0.0:
+			_ust.draw_arc(p, 30.0 * float(r["dogus"]) / Mesai.DOGUS_SURE + 6.0, 0, TAU, 20, Color(Renk.ROBOT_GOZ, 0.8), 3.0)
+			continue
+		var v: Vector2 = r["v"]
+		var bak := v.normalized() * 3.0
+		var ara := float(r["r"]) * 0.38
+		for k: float in [-1.0, 1.0]:
+			_ust.draw_circle(p + bak + Vector2(ara * k, -1), 3.2, Renk.ROBOT_GOZ)
+		if float(r["kes_t"]) > 0.0:
+			_ust.draw_arc(p, 24.0, -PI / 2.0, -PI / 2.0 + TAU * float(r["kes_t"]) / Mesai.KESME_SURE, 24, Renk.GERGIN, 5.0)
+	if yazilar_acik:
+		_etiket_ciz(_ust)
+		for y: Dictionary in _yazilar:
+			_yazi(y["p"], y["metin"], 24, Color(y["renk"], clampf(float(y["omur"]) * 2.0, 0.0, 1.0)), true, _ust)

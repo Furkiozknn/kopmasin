@@ -1,4 +1,4 @@
-# Kopmasın!: durum (18.12.2026, sürüm 0.1)
+# Kopmasın!: durum (22.12.2026, sürüm 0.2)
 
 Çalışma adı "Halatlı Arabalar" (Beşinci grup, 19). Son ad **Kopmasın!**. Bu adla yayımlanmış bir oyun aramada çıkmadı.
 
@@ -39,6 +39,12 @@
 - **Tek kişi:**
   - Oyuncu WASD ya da yön tuşlarıyla bir arabayı sürer; ötekini yardımcı sürer (izini takip eder, boşluk kenarında halatı gerer, sarkanı tutar).
   - Boşluk tuşu yardımcıyı frene alır (çapa), Tab araba değiştirir.
+- **Gece Mesaisi (0.2):**
+  - Tek ekranlık alan (1240x760), 3 lamba (10 can). Robotlar en yakın yanan lambaya gider ve 3,2 sn'de bir kemirir; üçü de sönünce biter.
+  - Halat en az 95 px açık ve robota doğru 80 px/s'den hızlıysa biçer. Kombo 1,6 sn, en çok x8.
+  - Türler: kaçak (1. dalga), makas (2., halatı 1,3 sn'de keser), kova (3., iki vuruş).
+  - Kopan halat mesaiyi bitirmez, 1,6 sn sonra yeniden bağlanır. Dalga arasında yanan lamba +3 can; iki dalgada bir tamir kiti (+5, sönen lambayı da yakar).
+  - Tek kişide yardımcı oyuncunun yanında kanat gibi koşar; Boşluk yardımcıyı durdurur, çevresinde dönülebilir.
 - **Görünüm:**
   - Oyuncak şantiye, üstten: sıcak beton zemin, sarı-siyah ikaz şeritli çukurlar, kalın konturlu turuncu ve turkuaz çekiciler. Her şey gölgeli ve hafif yükseltili. Palet `gorunum/renk.gd`.
   - Teker izi, toz, kıvılcım, konfeti; gerilince kızaran ve titreyen halat.
@@ -48,24 +54,28 @@
 
 - `mantik/veri.gd`: bütün sayılar.
 - `mantik/dunya.gd`: durum ve kurallar. `adim(dt, girdiler)` her araba için `{gaz, don, fren}` alır.
+- `mantik/mesai.gd`: Gece Mesaisi (Dunya'dan türer): lambalar, robotlar, dalgalar, puan, kanat ve deneme sürücüsü.
 - `mantik/bolumler.gd`: 9 bölüm verisi.
 - `mantik/bot.gd`: rota sürücüsü, takipçi, kasa itme, savrukluk, cıvata sapması.
 - `gorunum/`: `renk.gd`, `sahne.gd` (çizim, kamera, efekt), `arayuz.gd` (menü, seçim, gösterge, paneller), `ses.gd`.
 - `ana.gd`: girdi, döngü, kayıt, otomasyon.
+  - `--bolum=mesai --tohum=`
   - `--ekran= --bolum= --sn= --kisi= --mod=menu|secim|son --temiz --zoom=`
   - `--olc= --boyut=`
   - `--tikla`
   - `--ikon=`
 - `testler/`:
-  - `calistir.gd`: 172 doğrulama.
+  - `calistir.gd`: 260 doğrulama.
+  - `mesai_sim.gd [-- dikkat]`: Gece Mesaisi denge ölçümü.
   - `sim.gd`: bölümleri botla oynatır.
   - `profiller.gd`: 8 profil + 2b.
 - `kilit.sh`, `kos.sh` (kilidi bekleyip komut koşar), `calistir_test.sh`, `yedekle.py`.
 
 ## Ölçümler
 
-- **Mantık testleri:** 172/0. Her bölüm botla bitiyor ve az hata yapıyor.
-- **Gerçek girdi:** `--tikla` 14/14 (menü, seçim, sürüş, Tab, Esc, R, iki kişi tuş ayrımı, bölüm sonu).
+- **Mantık testleri:** 260/0. Her bölüm botla bitiyor ve az hata yapıyor.
+- **Gerçek girdi:** `--tikla` 19/19 (menü, seçim, sürüş, Tab, Esc, R, iki kişi tuş ayrımı, bölüm sonu, Gece Mesaisi).
+- **Gece Mesaisi (bot, 4 dikkat düzeyi, 32 oyun):** 85-277 sn, 4-9. dalga.
 - **Profiller:** 243 bölüm denemesinden 242'si bitti.
 - **Kare hızı (960x540, vsync kapalı):**
   - Bant ve kollar: ort. 95 fps, en kötü %1: 53.

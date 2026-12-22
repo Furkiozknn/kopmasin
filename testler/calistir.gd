@@ -45,6 +45,7 @@ func _init() -> void:
 	_kasa_plaka()
 	_kol_bant_bitis()
 	_bolumler()
+	_mesai()
 	print("SONUÇ: %d doğrulama geçti, %d kaldı (%d ms)" % [gecen, kalan, Time.get_ticks_msec() - t0])
 	quit(1 if kalan > 0 else 0)
 
@@ -190,3 +191,77 @@ func _bolumler() -> void:
 				if rc.grow(10).has_point(c["p"]):
 					ok = false
 			dogru(ok, "%d. bölüm cıvatası ulaşılabilir yerde %s" % [no, c["p"]])
+
+
+# ---------------------------------------------------------------- Gece Mesaisi
+
+func _bos_mesai() -> Mesai:
+	var m := Mesai.new()
+	m.basla(1)
+	m._ara_t = 9999.0
+	return m
+
+
+## İki araba yan yana, halat yatay; ikisi de aşağı (robotlara doğru) hiz ile gider.
+func _supur(m: Mesai, tur: String, ara: float, hiz: float, sn: float = 0.5) -> Array:
+	m.arabalar[0]["p"] = Vector2(620 - ara * 0.5, 300)
+	m.arabalar[1]["p"] = Vector2(620 + ara * 0.5, 300)
+	for a: Dictionary in m.arabalar:
+		a["a"] = PI / 2.0
+		a["v"] = Vector2(0, hiz)
+	var r := m.dogur(tur, Vector2(620, 330))
+	r["dogus"] = 0.0
+	var olay: Array = []
+	for i in int(sn * 60.0):
+		m.adim(1.0 / 60.0, [{}, {}])
+		for o: Dictionary in m.olaylar:
+			olay.append(o["tur"])
+	return olay
+
+
+func _mesai() -> void:
+	var m := _bos_mesai()
+	dogru("bicildi" in _supur(m, "kacak", 160.0, 220.0) and m.puan == 10 and m.robotlar.is_empty(), "hızlı gergin halat robotu biçer")
+	m = _bos_mesai()
+	dogru(not ("bicildi" in _supur(m, "kacak", 60.0, 220.0, 0.15)), "gevşek halat biçmez")
+	m = _bos_mesai()
+	dogru(not ("bicildi" in _supur(m, "kacak", 160.0, 40.0)), "yavaş halat biçmez")
+	m = _bos_mesai()
+	var ol := _supur(m, "kova", 160.0, 220.0, 0.12)
+	dogru("robot_sarsildi" in ol and not ("bicildi" in ol), "kova ilk vuruşta sarsılır")
+	# Makas durgun halata tutunur, keser; halat sonra yeniden bağlanır.
+	m = _bos_mesai()
+	ol = _supur(m, "makas", 150.0, 0.0, 2.5)
+	dogru("makas_tuttu" in ol and "makas_kesti" in ol and m.halatsiz_t > 0.0, "makas halatı keser")
+	dogru(m.kopma_sayisi == 1 and not m.bitti, "kesilen halat mesaiyi bitirmez")
+	for i in 150:
+		m.adim(1.0 / 60.0, [{}, {}])
+	dogru(m.halatsiz_t <= 0.0, "halat yeniden bağlanır")
+	# Lambalar.
+	m = _bos_mesai()
+	for l: Dictionary in m.lambalar:
+		l["can"] = 1
+		var r := m.dogur("kacak", (l["p"] as Vector2) + Vector2(0, 32))
+		r["dogus"] = 0.0
+	for i in 300:
+		m.adim(1.0 / 60.0, [{}, {}])
+	dogru(m.bitti and m.acik_lamba() == 0 and m.isik() == 0.0, "bütün lambalar sönünce mesai biter")
+	m = _bos_mesai()
+	m.lambalar[1]["can"] = 0
+	m.kitler.append({"p": m.arabalar[0]["p"], "omur": 5.0})
+	m.adim(1.0 / 60.0, [{}, {}])
+	dogru(int(m.lambalar[1]["can"]) == 5 and m.kitler.is_empty(), "tamir kiti en zayıf lambayı yakar")
+	for n in range(1, 12):
+		dogru(Mesai.dalga_listesi(n + 1).size() > Mesai.dalga_listesi(n).size(), "%d. dalgadan sonra kalabalık artar" % n)
+	dogru(not ("makas" in Mesai.dalga_listesi(1)) and "makas" in Mesai.dalga_listesi(2) and "kova" in Mesai.dalga_listesi(3), "yeni robotlar sırayla gelir")
+	# Denge: acemi de bir dakikadan çok dayanır; kimse sonsuza kadar oynamaz; robot alan dışına çıkmaz.
+	var sim: GDScript = load("res://testler/mesai_sim.gd")
+	for dk: float in [0.2, 0.9]:
+		for s in 3:
+			var g: Mesai = sim.oyna(s + 1, dk)
+			dogru(g.bitti and g.t > 60.0 and g.t < 600.0, "mesai süresi makul (dikkat %.1f: %.0f sn)" % [dk, g.t])
+			for r: Dictionary in g.robotlar:
+				dogru(Rect2(Vector2.ZERO, Mesai.ALAN).has_point(r["p"]), "robot alanda")
+	var x: Mesai = sim.oyna(5, 0.6)
+	var y: Mesai = sim.oyna(5, 0.6)
+	dogru(x.puan == y.puan and x.t == y.t, "aynı tohum aynı mesai")

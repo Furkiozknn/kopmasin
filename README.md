@@ -5,7 +5,8 @@
 
 Two little tow trucks tied together by one rope: it pulls when it goes taut, and if it snaps you are back at
 the last checkpoint. A top-down co-op puzzle-driving game with nine short levels. Two players on one keyboard,
-or solo with a helper truck. Made with Godot 4.
+or solo with a helper truck. Night Shift mode: mow down runaway robots with the rope before they chew out your lamps.
+Made with Godot 4.
 
 **Oyna / Play:** https://furkiozknn.github.io/kopmasin/ · [itch.io](https://furkiozknn.itch.io/kopmasin)
 
@@ -18,6 +19,9 @@ or solo with a helper truck. Made with Godot 4.
 - Çukurda halat gerginse ve arkadaşın yoldaysa araba sarkar; arkadaşın seni tutar. Halat gevşekse düşersin.
 - Kasaları araba iter, gergin halat süpürür. Çukura düşen kasa çukuru doldurur, plakaya giren kasa kapıyı açar.
 - Her bölümde üç yıldız: bitirmek, süre hedefi, bütün cıvatalar.
+- **Gece Mesaisi** (bölüm listesinin son kartı, hep açık): kaçak robotlar şantiyenin üç lambasını kemirir. Tek silahınız
+  halat: arabaları ayırıp gerin ve robotların üstünden hızla süpürün. Makaslı robotlar halatı keser (ezin ya da savurun),
+  kovalar iki vuruşta düşer, art arda biçmek puanı katlar. Üç lamba da sönünce mesai biter; tek ve iki kişilik rekor ayrı.
 
 ## Kontroller
 
@@ -54,6 +58,7 @@ Gerçek iki oyuncuyla ve telefonda denenmedi.
 
 ## Sürüm
 
+- `v0.2.0`: Gece Mesaisi kipi (halatla robot biçme, dalgalar, rekor).
 - `v0.1.0`: ilk sürüm. Dokuz bölüm, aynı klavyede iki kişi, yardımcılı tek kişi.
 
 ## Lisans

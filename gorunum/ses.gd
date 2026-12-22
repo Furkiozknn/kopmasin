@@ -38,6 +38,12 @@ func _ready() -> void:
 		var notalar := [523.0, 659.0, 784.0, 1046.0]
 		var f: float = notalar[mini(3, int(t / 0.16))]
 		return (sin(t * TAU * f) * 0.28 + _kare(t, f * 0.5) * 0.06) * _zarf(t, 1.3))
+	_sesler["bicti"] = _uret(0.16, func(t: float) -> float: return (_kare(t, 520.0 - t * 1800.0) * 0.22 + _gurultu() * 0.3 * exp(-t * 30.0)) * _zarf(t, 0.16))
+	_sesler["sarsildi"] = _uret(0.14, func(t: float) -> float: return (sin(t * TAU * 210.0) + sin(t * TAU * 555.0) * 0.5) * 0.3 * exp(-t * 20.0))
+	_sesler["makas"] = _uret(0.3, func(t: float) -> float: return _kare(t, 1250.0) * 0.16 * _zarf(fmod(t, 0.15), 0.07) if fmod(t, 0.15) < 0.07 else 0.0)
+	_sesler["kemir"] = _uret(0.12, func(t: float) -> float: return (_kare(t, 120.0) * 0.12 + _gurultu() * 0.14) * _zarf(t, 0.12))
+	_sesler["sondu"] = _uret(0.6, func(t: float) -> float: return _kare(t, 330.0 - t * 420.0) * 0.2 * _zarf(t, 0.6) + _gurultu() * 0.3 * exp(-t * 25.0))
+	_sesler["dalga"] = _uret(0.5, func(t: float) -> float: return _kare(t, 294.0 if t < 0.2 else 392.0) * 0.14 * _zarf(fmod(t, 0.25), 0.25))
 	# Motor: döngülü, harmonikli uğultu.
 	var n := int(ORAN * 0.5)
 	var veri := PackedByteArray()
