@@ -63,6 +63,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 
 ## Sürüm
 
+- `v0.5.1`: itch.io tam ekran düğmesi sağ alttaki ses ve paylaş düğmelerini örtmüyor.
 - `v0.5.0`: altı yeni bölüm (toplam 15): kaygan buz, halatı kesen yanıp sönen ışın ve bunların birleşimleri. Oyun kolu desteği (iki kol ya da tek kolun iki çubuğu).
 - `v0.4.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.3.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
