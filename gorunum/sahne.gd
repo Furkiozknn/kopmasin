@@ -18,10 +18,12 @@ var _sarsinti := 0.0
 var _lekeler: Array = []
 var _toz_t: Array = [0.0, 0.0]
 # Gece Mesaisi: karanlık, lamba ve far ışıkları; _ust ışıktan etkilenmeyen üst çizim (göz, halka, yazı).
+const Kayit = preload("res://gorunum/kayit.gd")      # tek çizimde toplama
 const HUD_PAY := 62.0
 var _gece: CanvasModulate
 var _isiklar: Array = [] # lambalar, sonra iki far
 var _ust := Node2D.new()
+var _k: Kayit
 
 
 func _ready() -> void:
@@ -238,10 +240,11 @@ func olay(o: Dictionary) -> void:
 func _draw() -> void:
 	if dunya == null:
 		return
+	_k = Kayit.new(self)
 	var b: Dictionary = dunya.bolum
 	var boy: Array = b["boyut"]
 	var alan := Rect2(0, 0, boy[0], boy[1])
-	draw_rect(alan.grow(3000), Renk.DIS)
+	_k.draw_rect(alan.grow(3000), Renk.DIS)
 	_zemin(alan)
 	for bz: Array in b.get("buzlar", []):
 		_buz(Dunya._rect(bz))
@@ -259,16 +262,16 @@ func _draw() -> void:
 	if b.has("bitis"):
 		_bitis(Dunya._rect(b["bitis"]))
 	for iz: Array in _izler:
-		draw_line(iz[0], iz[1], Color(Renk.MUREKKEP, 0.28 * (1.0 - iz[2] / 9.0)), 4.0)
+		_k.draw_line(iz[0], iz[1], Color(Renk.MUREKKEP, 0.28 * (1.0 - iz[2] / 9.0)), 4.0)
 	# Dolgu kasaları zeminin parçası olur.
 	for k: Dictionary in dunya.kasalar:
 		if k.get("dolgu", false):
 			_kasa(k["p"], true)
 	# Gölgeler önce, sonra yükseltili cisimler.
 	for r: Rect2 in dunya.duvarlar():
-		draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.22))
+		_k.draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.22))
 	for d: Array in b.get("direkler", []):
-		_daire(self, Vector2(d[0], d[1]) + Vector2(5, 7), float(d[2]), Color(0, 0, 0, 0.22))
+		_daire(_k, Vector2(d[0], d[1]) + Vector2(5, 7), float(d[2]), Color(0, 0, 0, 0.22))
 	for r: Array in b.get("duvarlar", []):
 		_duvar(Dunya._rect(r))
 	for kp: Dictionary in dunya.kapilar:
@@ -283,7 +286,7 @@ func _draw() -> void:
 			_kasa(k["p"], false)
 			if int(k.get("oturdu", -1)) >= 0:
 				var r := Veri.KASA_R + 4.0
-				draw_rect(Rect2((k["p"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0 + Vector2(0, 6)), Renk.PLAKA_BASILI, false, 3.0)
+				_k.draw_rect(Rect2((k["p"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0 + Vector2(0, 6)), Renk.PLAKA_BASILI, false, 3.0)
 	if dunya is Mesai:
 		_mesai_ciz(dunya)
 	else:
@@ -295,37 +298,38 @@ func _draw() -> void:
 		if a["durum"] == "sarkik":
 			s = 0.86 + sin(zaman * 18.0) * 0.02
 			koy = 0.35
-		araba(self, a["p"], a["a"], i, s, koy, float(a.get("don", 0.0)))
+		araba(_k, a["p"], a["a"], i, s, koy, float(a.get("don", 0.0)))
 	for k: Dictionary in dunya.kollar:
 		_kol(k)
 	for l: Array in b.get("lazerler", []):
 		_lazer(l)
 	if yazilar_acik and not (dunya is Mesai):
-		_etiket_ciz(self)
+		_etiket_ciz(_k)
 	for d: Dictionary in _dusen:
 		var t: float = d["t"] / 0.9
-		_daire(self, d["p"], 30.0 * (1.0 - t * 0.5), Color(0, 0, 0, 0.35 * (1.0 - t)))
-		araba(self, d["p"], float(d["a"]) + t * 5.0, int(d["i"]), maxf(0.05, 1.0 - t), t * 0.8, 0.0)
+		_daire(_k, d["p"], 30.0 * (1.0 - t * 0.5), Color(0, 0, 0, 0.35 * (1.0 - t)))
+		araba(_k, d["p"], float(d["a"]) + t * 5.0, int(d["i"]), maxf(0.05, 1.0 - t), t * 0.8, 0.0)
 	for p: Dictionary in _parca:
 		var o: float = p["omur"] / p["ilk"]
 		match p["tur"]:
 			"toz":
-				_daire(self, p["p"], float(p["boy"]) * (1.6 - o * 0.6), Color(p["renk"], 0.45 * o))
+				_daire(_k, p["p"], float(p["boy"]) * (1.6 - o * 0.6), Color(p["renk"], 0.45 * o))
 			"lif":
 				var u := Vector2.from_angle(float(p["omur"]) * 9.0) * float(p["boy"])
-				draw_line((p["p"] as Vector2) - u, (p["p"] as Vector2) + u, Color(p["renk"], o), 3.0)
+				_k.draw_line((p["p"] as Vector2) - u, (p["p"] as Vector2) + u, Color(p["renk"], o), 3.0)
 			"konfeti":
 				var u2 := Vector2.from_angle(float(p["omur"]) * 7.0) * 4.0
-				draw_line((p["p"] as Vector2) - u2, (p["p"] as Vector2) + u2, Color(p["renk"], minf(1.0, o * 2.0)), 4.0)
+				_k.draw_line((p["p"] as Vector2) - u2, (p["p"] as Vector2) + u2, Color(p["renk"], minf(1.0, o * 2.0)), 4.0)
 			_:
-				_daire(self, p["p"], float(p["boy"]) * o, Color(p["renk"], o))
+				_daire(_k, p["p"], float(p["boy"]) * o, Color(p["renk"], o))
 	if yazilar_acik and not (dunya is Mesai):
 		for y: Dictionary in _yazilar:
 			var al: float = clampf(float(y["omur"]) * 2.0, 0.0, 1.0)
 			_yazi(y["p"], y["metin"], 22, Color(y["renk"], al), true)
+	_k.bas(self)
 
 
-func _etiket_ciz(c: CanvasItem) -> void:
+func _etiket_ciz(c) -> void:
 	for i in 2:
 		var et: String = tr(etiketler[i])
 		if et == "":
@@ -339,7 +343,9 @@ func _etiket_ciz(c: CanvasItem) -> void:
 		c.draw_string(_font, Vector2(r.position.x, q.y + 5), et, HORIZONTAL_ALIGNMENT_CENTER, gen, 16, Renk.MUREKKEP)
 
 
-func _yazi(p: Vector2, metin: String, boy: int, renk: Color, orta: bool = false, c: CanvasItem = self) -> void:
+func _yazi(p: Vector2, metin: String, boy: int, renk: Color, orta: bool = false, c = null) -> void:
+	if c == null:
+		c = _k
 	metin = tr(metin)
 	var gen := _font.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	var q := p - Vector2(gen * 0.5 if orta else 0.0, 0)
@@ -348,47 +354,47 @@ func _yazi(p: Vector2, metin: String, boy: int, renk: Color, orta: bool = false,
 
 
 func _zemin(alan: Rect2) -> void:
-	draw_rect(alan, Renk.ZEMIN)
+	_k.draw_rect(alan, Renk.ZEMIN)
 	# Beton plaka derzleri ve lekeler.
 	var x := 0.0
 	while x <= alan.size.x:
-		draw_line(Vector2(x, 0), Vector2(x, alan.size.y), Renk.DERZ, 2.0)
+		_k.draw_line(Vector2(x, 0), Vector2(x, alan.size.y), Renk.DERZ, 2.0)
 		x += 160.0
 	var y := 0.0
 	while y <= alan.size.y:
-		draw_line(Vector2(0, y), Vector2(alan.size.x, y), Renk.DERZ, 2.0)
+		_k.draw_line(Vector2(0, y), Vector2(alan.size.x, y), Renk.DERZ, 2.0)
 		y += 160.0
 	for l: Array in _lekeler:
-		_daire(self, l[0], l[1], Color(Renk.LEKE, l[2] * 0.5))
+		_daire(_k, l[0], l[1], Color(Renk.LEKE, l[2] * 0.5))
 
 
 func _duvar(r: Rect2) -> void:
 	if minf(r.size.x, r.size.y) >= 90.0:
 		# Kalın duvar: beton bordürle çevrili kapalı alan (göz yormasın diye koyu).
-		draw_rect(r, Renk.DUVAR_YAN)
+		_k.draw_rect(r, Renk.DUVAR_YAN)
 		var ic := r.grow(-16)
-		draw_rect(ic, Renk.DIS.lightened(0.06))
+		_k.draw_rect(ic, Renk.DIS.lightened(0.06))
 		var x := ic.position.x + 30.0
 		while x < ic.end.x:
 			var y := ic.position.y + 30.0
 			while y < ic.end.y:
-				_daire(self, Vector2(x, y), 3.0, Renk.DIS.lightened(0.12))
+				_daire(_k, Vector2(x, y), 3.0, Renk.DIS.lightened(0.12))
 				y += 60.0
 			x += 60.0
-		draw_rect(Rect2(r.position, Vector2(r.size.x, 10)), Renk.DUVAR_UST)
-		draw_rect(ic, Renk.MUREKKEP, false, 2.0)
-		draw_rect(r, Renk.MUREKKEP, false, 3.0)
+		_k.draw_rect(Rect2(r.position, Vector2(r.size.x, 10)), Renk.DUVAR_UST)
+		_k.draw_rect(ic, Renk.MUREKKEP, false, 2.0)
+		_k.draw_rect(r, Renk.MUREKKEP, false, 3.0)
 		return
-	draw_rect(r, Renk.DUVAR_YAN)
+	_k.draw_rect(r, Renk.DUVAR_YAN)
 	var ust := Rect2(r.position, Vector2(r.size.x, maxf(4.0, r.size.y - 9.0)))
-	draw_rect(ust, Renk.DUVAR_UST)
-	draw_rect(r, Renk.MUREKKEP, false, 3.0)
-	draw_line(ust.position + Vector2(0, ust.size.y), ust.end, Color(Renk.MUREKKEP, 0.5), 2.0)
+	_k.draw_rect(ust, Renk.DUVAR_UST)
+	_k.draw_rect(r, Renk.MUREKKEP, false, 3.0)
+	_k.draw_line(ust.position + Vector2(0, ust.size.y), ust.end, Color(Renk.MUREKKEP, 0.5), 2.0)
 
 
 func _ikaz_serit(r: Rect2, kalin: float) -> void:
 	# Çapraz sarı-siyah şerit (yalnız dikdörtgen içinde, kare kare).
-	draw_rect(r, Renk.IKAZ)
+	_k.draw_rect(r, Renk.IKAZ)
 	var adim := kalin * 2.0
 	var bas := -r.size.y
 	while bas < r.size.x:
@@ -404,40 +410,40 @@ func _ikaz_serit(r: Rect2, kalin: float) -> void:
 			var t := PackedVector2Array()
 			for q: Vector2 in kp:
 				t.append(q + r.position)
-			draw_colored_polygon(t, Renk.MUREKKEP)
+			_k.draw_colored_polygon(t, Renk.MUREKKEP)
 		bas += adim
 
 
 func _cukur(r: Rect2) -> void:
-	draw_rect(r.grow(7), Renk.IKAZ)
-	draw_rect(r, Renk.CUKUR)
+	_k.draw_rect(r.grow(7), Renk.IKAZ)
+	_k.draw_rect(r, Renk.CUKUR)
 	# Üst kenarda iç duvar yüzü: derinlik hissi.
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 18)), Renk.CUKUR_KENAR)
-	draw_rect(Rect2(r.position, Vector2(14, r.size.y)), Color(Renk.CUKUR_KENAR, 0.6))
-	draw_rect(r.grow(7), Renk.MUREKKEP, false, 3.0)
-	draw_rect(r, Renk.MUREKKEP, false, 2.0)
+	_k.draw_rect(Rect2(r.position, Vector2(r.size.x, 18)), Renk.CUKUR_KENAR)
+	_k.draw_rect(Rect2(r.position, Vector2(14, r.size.y)), Color(Renk.CUKUR_KENAR, 0.6))
+	_k.draw_rect(r.grow(7), Renk.MUREKKEP, false, 3.0)
+	_k.draw_rect(r, Renk.MUREKKEP, false, 2.0)
 
 
 func _kopru(r: Rect2, b: Dictionary) -> void:
-	draw_rect(Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35))
-	draw_rect(r, Renk.KOPRU)
+	_k.draw_rect(Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35))
+	_k.draw_rect(r, Renk.KOPRU)
 	var yatay := r.size.x >= r.size.y
 	var adim := 22.0
 	if yatay:
 		var x := r.position.x + adim
 		while x < r.end.x:
-			draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Renk.KOPRU_KOYU, 2.0)
+			_k.draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Renk.KOPRU_KOYU, 2.0)
 			x += adim
 	else:
 		var y := r.position.y + adim
 		while y < r.end.y:
-			draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Renk.KOPRU_KOYU, 2.0)
+			_k.draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Renk.KOPRU_KOYU, 2.0)
 			y += adim
-	draw_rect(r, Renk.MUREKKEP, false, 2.0)
+	_k.draw_rect(r, Renk.MUREKKEP, false, 2.0)
 
 
 func _bant(r: Rect2, yon: Vector2) -> void:
-	draw_rect(r, Renk.BANT)
+	_k.draw_rect(r, Renk.BANT)
 	var u := yon.normalized()
 	var dik := u.orthogonal()
 	var kayma := fmod(zaman * Veri.BANT_HIZ, 60.0)
@@ -449,19 +455,19 @@ func _bant(r: Rect2, yon: Vector2) -> void:
 		if k > 8.0 and k < uzun - 8.0:
 			var m := bas + u * k
 			var kol := minf(gen * 0.32, 40.0)
-			draw_polyline(PackedVector2Array([m - u * 14.0 + dik * kol, m, m - u * 14.0 - dik * kol]), Renk.BANT_OK, 6.0)
+			_k.draw_polyline(PackedVector2Array([m - u * 14.0 + dik * kol, m, m - u * 14.0 - dik * kol]), Renk.BANT_OK, 6.0)
 		k += 60.0
-	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+	_k.draw_rect(r, Renk.MUREKKEP, false, 3.0)
 
 
 func _buz(r: Rect2) -> void:
-	draw_rect(r, Renk.BUZ)
-	draw_rect(r, Renk.BUZ.darkened(0.18), false, 4.0)
+	_k.draw_rect(r, Renk.BUZ)
+	_k.draw_rect(r, Renk.BUZ.darkened(0.18), false, 4.0)
 	# Parlak çizgiler ve ince çatlaklar (yerleri sabit).
 	for k in int(r.get_area() / 14000.0):
 		var p := r.position + Vector2(fposmod(k * 137.0, r.size.x - 70.0) + 10.0, fposmod(k * 89.0, r.size.y - 50.0) + 30.0)
-		draw_line(p, p + Vector2(44, -22), Color(Renk.BUZ_CIZGI, 0.8), 3.0)
-		draw_line(p + Vector2(16, 6), p + Vector2(42, -7), Color(Renk.BUZ_CIZGI, 0.6), 2.0)
+		_k.draw_line(p, p + Vector2(44, -22), Color(Renk.BUZ_CIZGI, 0.8), 3.0)
+		_k.draw_line(p + Vector2(16, 6), p + Vector2(42, -7), Color(Renk.BUZ_CIZGI, 0.6), 2.0)
 
 
 ## Lazer: iki uçta kutu. Yanarken kalın ışın; sönükken ince kesikli çizgi, yanmadan önce hızlı kırpışır.
@@ -471,36 +477,36 @@ func _lazer(l: Array) -> void:
 	var s: Array = dunya.lazer_durum(l)
 	if s[0]:
 		var ti := 1.0 + 0.2 * sin(zaman * 40.0)
-		draw_line(u, w, Color(Renk.LAZER, 0.25), 18.0 * ti)
-		draw_line(u, w, Renk.LAZER, 7.0 * ti)
-		draw_line(u, w, Color(1, 0.9, 0.88), 2.5)
+		_k.draw_line(u, w, Color(Renk.LAZER, 0.25), 18.0 * ti)
+		_k.draw_line(u, w, Renk.LAZER, 7.0 * ti)
+		_k.draw_line(u, w, Color(1, 0.9, 0.88), 2.5)
 	else:
 		var yakin: bool = float(s[1]) < 0.9
 		if not yakin or fmod(zaman, 0.16) < 0.08:
-			draw_dashed_line(u, w, Color(Renk.LAZER, 0.85 if yakin else 0.35), 3.0, 12.0)
+			_k.draw_dashed_line(u, w, Color(Renk.LAZER, 0.85 if yakin else 0.35), 3.0, 12.0)
 	for q: Vector2 in [u, w]:
-		draw_rect(Rect2(q - Vector2(13, 13), Vector2(26, 26)), Renk.MUREKKEP)
-		draw_rect(Rect2(q - Vector2(9, 9), Vector2(18, 18)), Renk.IKAZ)
-		_daire(self, q, 5.0, Renk.LAZER if s[0] else Renk.MUREKKEP)
+		_k.draw_rect(Rect2(q - Vector2(13, 13), Vector2(26, 26)), Renk.MUREKKEP)
+		_k.draw_rect(Rect2(q - Vector2(9, 9), Vector2(18, 18)), Renk.IKAZ)
+		_daire(_k, q, 5.0, Renk.LAZER if s[0] else Renk.MUREKKEP)
 	# Kalan süre: üst kutunun yanında dolan halka.
 	var top := float(l[4]) if s[0] else float(l[5])
-	draw_arc(u, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(float(s[1]) / top, 0.0, 1.0), 24, Renk.LAZER if s[0] else Renk.IYI, 4.0)
+	_k.draw_arc(u, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(float(s[1]) / top, 0.0, 1.0), 24, Renk.LAZER if s[0] else Renk.IYI, 4.0)
 
 
 func _plaka(pl: Dictionary) -> void:
 	var r: Rect2 = pl["r"]
-	draw_rect(r, Renk.DUVAR_YAN)
+	_k.draw_rect(r, Renk.DUVAR_YAN)
 	var ic := r.grow(-10)
 	if not pl["basili"]:
-		draw_rect(Rect2(ic.position + Vector2(0, 5), ic.size), Renk.PLAKA.darkened(0.35))
-	draw_rect(ic, Renk.PLAKA_BASILI if pl["basili"] else Renk.PLAKA)
-	draw_rect(r, Renk.MUREKKEP, false, 3.0)
-	draw_rect(ic, Renk.MUREKKEP, false, 2.0)
+		_k.draw_rect(Rect2(ic.position + Vector2(0, 5), ic.size), Renk.PLAKA.darkened(0.35))
+	_k.draw_rect(ic, Renk.PLAKA_BASILI if pl["basili"] else Renk.PLAKA)
+	_k.draw_rect(r, Renk.MUREKKEP, false, 3.0)
+	_k.draw_rect(ic, Renk.MUREKKEP, false, 2.0)
 
 
 func _kontrol_alani(r: Rect2, gecildi: bool) -> void:
 	var renk := Renk.IYI if gecildi else Renk.KONTROL
-	draw_rect(r, Color(renk, 0.12))
+	_k.draw_rect(r, Color(renk, 0.12))
 	var adim := 18.0
 	var kenar := [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]
 	for k: Array in kenar:
@@ -508,11 +514,11 @@ func _kontrol_alani(r: Rect2, gecildi: bool) -> void:
 		var b: Vector2 = k[1]
 		var n := int(a.distance_to(b) / adim)
 		for j in range(0, n, 2):
-			draw_line(a.lerp(b, float(j) / n), a.lerp(b, float(j + 1) / n), Color(renk, 0.8), 3.0)
+			_k.draw_line(a.lerp(b, float(j) / n), a.lerp(b, float(j + 1) / n), Color(renk, 0.8), 3.0)
 	# Küçük bayrak direği.
 	var d := r.position + Vector2(16, 16)
-	draw_line(d + Vector2(0, 26), d, Renk.MUREKKEP, 3.0)
-	draw_colored_polygon(PackedVector2Array([d, d + Vector2(18, 6), d + Vector2(0, 12)]), renk)
+	_k.draw_line(d + Vector2(0, 26), d, Renk.MUREKKEP, 3.0)
+	_k.draw_colored_polygon(PackedVector2Array([d, d + Vector2(18, 6), d + Vector2(0, 12)]), renk)
 
 
 func _bitis(r: Rect2) -> void:
@@ -522,77 +528,77 @@ func _bitis(r: Rect2) -> void:
 	for i in nx:
 		for j in ny:
 			var q := Rect2(r.position + Vector2(i, j) * kare, Vector2(kare, kare)).intersection(r)
-			draw_rect(q, Color(Renk.BAYRAK_A, 0.55) if (i + j) % 2 == 0 else Color(Renk.MUREKKEP, 0.55))
-	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+			_k.draw_rect(q, Color(Renk.BAYRAK_A, 0.55) if (i + j) % 2 == 0 else Color(Renk.MUREKKEP, 0.55))
+	_k.draw_rect(r, Renk.MUREKKEP, false, 3.0)
 	var d := r.position + Vector2(r.size.x * 0.5, -6)
-	draw_line(d, d + Vector2(0, -44), Renk.MUREKKEP, 4.0)
+	_k.draw_line(d, d + Vector2(0, -44), Renk.MUREKKEP, 4.0)
 	var dal := sin(zaman * 5.0) * 3.0
-	draw_colored_polygon(PackedVector2Array([d + Vector2(0, -44), d + Vector2(30, -38 + dal), d + Vector2(0, -28)]), Renk.ALTIN)
+	_k.draw_colored_polygon(PackedVector2Array([d + Vector2(0, -44), d + Vector2(30, -38 + dal), d + Vector2(0, -28)]), Renk.ALTIN)
 
 
 func _kapi(kp: Dictionary) -> void:
 	var r: Rect2 = kp["r"]
 	if kp["acik"]:
 		# Açık kapı: yerde ince ray.
-		draw_rect(r, Color(Renk.MUREKKEP, 0.25))
-		draw_rect(r, Color(Renk.IKAZ, 0.6), false, 2.0)
+		_k.draw_rect(r, Color(Renk.MUREKKEP, 0.25))
+		_k.draw_rect(r, Color(Renk.IKAZ, 0.6), false, 2.0)
 		return
-	draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.22))
+	_k.draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.22))
 	_ikaz_serit(r, 14.0)
-	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+	_k.draw_rect(r, Renk.MUREKKEP, false, 3.0)
 
 
 func _direk(p: Vector2, r: float) -> void:
-	_daire(self, p, r, Renk.DIREK.darkened(0.3))
-	_daire(self, p + Vector2(0, -4), r, Renk.DIREK)
-	draw_arc(p + Vector2(0, -4), r, 0, TAU, 20, Renk.MUREKKEP, 3.0)
-	_daire(self, p + Vector2(0, -4), r * 0.45, Renk.MUREKKEP)
+	_daire(_k, p, r, Renk.DIREK.darkened(0.3))
+	_daire(_k, p + Vector2(0, -4), r, Renk.DIREK)
+	_k.draw_arc(p + Vector2(0, -4), r, 0, TAU, 20, Renk.MUREKKEP, 3.0)
+	_daire(_k, p + Vector2(0, -4), r * 0.45, Renk.MUREKKEP)
 
 
 func _civata(p: Vector2) -> void:
 	var z := sin(zaman * 4.0 + p.x * 0.01) * 3.0
 	var q := p + Vector2(0, z - 4)
-	_daire(self, p + Vector2(3, 6), 10.0, Color(0, 0, 0, 0.25))
+	_daire(_k, p + Vector2(3, 6), 10.0, Color(0, 0, 0, 0.25))
 	var poli := PackedVector2Array()
 	for k in 6:
 		poli.append(q + Vector2.from_angle(k * TAU / 6.0 + zaman * 1.5) * 12.0)
-	draw_colored_polygon(poli, Renk.CIVATA)
+	_k.draw_colored_polygon(poli, Renk.CIVATA)
 	poli.append(poli[0])
-	draw_polyline(poli, Renk.MUREKKEP, 2.5)
-	_daire(self, q, 4.5, Renk.MUREKKEP)
+	_k.draw_polyline(poli, Renk.MUREKKEP, 2.5)
+	_daire(_k, q, 4.5, Renk.MUREKKEP)
 
 
 func _kasa(p: Vector2, dolgu: bool) -> void:
 	var r := Veri.KASA_R
 	var kr := Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0)
 	if dolgu:
-		draw_rect(kr.grow(5), Renk.KASA_KOYU)
-		draw_rect(kr.grow(5), Renk.MUREKKEP, false, 2.0)
-		draw_line(kr.position, kr.end, Renk.MUREKKEP, 2.0)
-		draw_line(Vector2(kr.end.x, kr.position.y), Vector2(kr.position.x, kr.end.y), Renk.MUREKKEP, 2.0)
+		_k.draw_rect(kr.grow(5), Renk.KASA_KOYU)
+		_k.draw_rect(kr.grow(5), Renk.MUREKKEP, false, 2.0)
+		_k.draw_line(kr.position, kr.end, Renk.MUREKKEP, 2.0)
+		_k.draw_line(Vector2(kr.end.x, kr.position.y), Vector2(kr.position.x, kr.end.y), Renk.MUREKKEP, 2.0)
 		return
-	draw_rect(Rect2(kr.position + Vector2(5, 8), kr.size), Color(0, 0, 0, 0.25))
-	draw_rect(Rect2(kr.position + Vector2(0, 6), kr.size), Renk.KASA_KOYU)
-	draw_rect(kr, Renk.KASA)
-	draw_rect(kr.grow(-6), Renk.KASA.darkened(0.12), false, 3.0)
-	draw_line(kr.position + Vector2(6, 6), kr.end - Vector2(6, 6), Renk.KASA_KOYU, 4.0)
-	draw_rect(Rect2(kr.position, kr.size + Vector2(0, 6)), Renk.MUREKKEP, false, 3.0)
+	_k.draw_rect(Rect2(kr.position + Vector2(5, 8), kr.size), Color(0, 0, 0, 0.25))
+	_k.draw_rect(Rect2(kr.position + Vector2(0, 6), kr.size), Renk.KASA_KOYU)
+	_k.draw_rect(kr, Renk.KASA)
+	_k.draw_rect(kr.grow(-6), Renk.KASA.darkened(0.12), false, 3.0)
+	_k.draw_line(kr.position + Vector2(6, 6), kr.end - Vector2(6, 6), Renk.KASA_KOYU, 4.0)
+	_k.draw_rect(Rect2(kr.position, kr.size + Vector2(0, 6)), Renk.MUREKKEP, false, 3.0)
 
 
 func _kol(k: Dictionary) -> void:
 	var m: Vector2 = k["p"]
 	var u := Vector2.from_angle(k["aci"]) * float(k["uzun"])
-	draw_line(m - u + Vector2(6, 9), m + u + Vector2(6, 9), Color(0, 0, 0, 0.25), 16.0)
-	draw_line(m - u, m + u, Renk.MUREKKEP, 18.0)
+	_k.draw_line(m - u + Vector2(6, 9), m + u + Vector2(6, 9), Color(0, 0, 0, 0.25), 16.0)
+	_k.draw_line(m - u, m + u, Renk.MUREKKEP, 18.0)
 	# Kırmızı-beyaz bölmeli kol.
 	var n := 8
 	for j in n:
 		var a := (m - u).lerp(m + u, float(j) / n)
 		var b := (m - u).lerp(m + u, float(j + 1) / n)
-		draw_line(a, b, Renk.KOL if j % 2 == 0 else Renk.YAZI, 12.0)
-	_daire(self, m, 16.0, Renk.DUVAR_YAN)
-	draw_arc(m, 16.0, 0, TAU, 20, Renk.MUREKKEP, 3.0)
-	_daire(self, m, 6.0, Renk.MUREKKEP)
+		_k.draw_line(a, b, Renk.KOL if j % 2 == 0 else Renk.YAZI, 12.0)
+	_daire(_k, m, 16.0, Renk.DUVAR_YAN)
+	_k.draw_arc(m, 16.0, 0, TAU, 20, Renk.MUREKKEP, 3.0)
+	_daire(_k, m, 6.0, Renk.MUREKKEP)
 
 
 func _halat() -> void:
@@ -616,21 +622,24 @@ func _halat() -> void:
 	var golge := PackedVector2Array()
 	for q: Vector2 in nokta:
 		golge.append(q + Vector2(3, 5))
-	draw_polyline(golge, Color(0, 0, 0, 0.25), kalin)
-	draw_polyline(nokta, Renk.MUREKKEP, kalin + 3.0)
-	draw_polyline(nokta, renk, kalin)
+	_k.draw_polyline(golge, Color(0, 0, 0, 0.25), kalin)
+	_k.draw_polyline(nokta, Renk.MUREKKEP, kalin + 3.0)
+	_k.draw_polyline(nokta, renk, kalin)
 	# Örgü deseni: kısa koyu çizgiler.
 	for k in range(1, n, 2):
 		var p0: Vector2 = nokta[k]
 		var p1: Vector2 = nokta[k + 1]
-		draw_line(p0, p0.lerp(p1, 0.45), renk.darkened(0.3), kalin * 0.5)
+		_k.draw_line(p0, p0.lerp(p1, 0.45), renk.darkened(0.3), kalin * 0.5)
 
 
 ## Daire: tek beyaz dokudan boyanır. draw_circle her daire için ayrı çokgen yollar ve web'de kare hızını düşürür;
 ## aynı dokulu dörtgenler ise tek seferde çizilir.
 static var _daire_doku: Texture2D
 
-static func _daire(c: CanvasItem, p: Vector2, r: float, renk: Color) -> void:
+static func _daire(c, p: Vector2, r: float, renk: Color) -> void:
+	if c is Kayit:
+		c.daire(p, r, renk)
+		return
 	if _daire_doku == null:
 		var n := 48
 		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
@@ -643,7 +652,7 @@ static func _daire(c: CanvasItem, p: Vector2, r: float, renk: Color) -> void:
 
 
 ## Üstten oyuncak çekici. koy: 0..1 karartma (sarkma/düşme). Arayüz de kullanır.
-static func araba(c: CanvasItem, p: Vector2, aci: float, i: int, s: float = 1.0, koy: float = 0.0, don: float = 0.0) -> void:
+static func araba(c, p: Vector2, aci: float, i: int, s: float = 1.0, koy: float = 0.0, don: float = 0.0) -> void:
 	var renk: Color = Renk.ARABA[i].lerp(Renk.MUREKKEP, koy)
 	c.draw_set_transform(p + Vector2(4, 6) * s, aci, Vector2(s, s))
 	c.draw_rect(Rect2(-22, -14, 44, 28), Color(0, 0, 0, 0.28 * (1.0 - koy)))
@@ -759,25 +768,25 @@ func _mesai_ciz(m: Mesai) -> void:
 	for l: Dictionary in m.lambalar:
 		var p: Vector2 = l["p"]
 		var yanik := int(l["can"]) > 0
-		_daire(self, p + Vector2(6, 8), Mesai.LAMBA_R, Color(0, 0, 0, 0.25))
-		_daire(self, p, Mesai.LAMBA_R, Renk.DUVAR_YAN)
-		draw_arc(p, Mesai.LAMBA_R, 0, TAU, 28, Renk.MUREKKEP, 3.0)
+		_daire(_k, p + Vector2(6, 8), Mesai.LAMBA_R, Color(0, 0, 0, 0.25))
+		_daire(_k, p, Mesai.LAMBA_R, Renk.DUVAR_YAN)
+		_k.draw_arc(p, Mesai.LAMBA_R, 0, TAU, 28, Renk.MUREKKEP, 3.0)
 		for k in 4:
 			var u := Vector2.from_angle(k * PI / 2.0 + PI / 4.0)
-			draw_line(p + u * 12.0, p + u * 21.0, Renk.MUREKKEP, 4.0)
-		_daire(self, p, 13.0, Renk.MUREKKEP)
+			_k.draw_line(p + u * 12.0, p + u * 21.0, Renk.MUREKKEP, 4.0)
+		_daire(_k, p, 13.0, Renk.MUREKKEP)
 		if not yanik:
-			_daire(self, p, 10.0, Renk.DIS.lightened(0.15))
+			_daire(_k, p, 10.0, Renk.DIS.lightened(0.15))
 	for k: Dictionary in m.kitler:
 		if float(k["omur"]) < 3.0 and fmod(zaman, 0.3) < 0.12:
 			continue
 		var q: Vector2 = k["p"]
 		var r := Rect2(q - Vector2(15, 12), Vector2(30, 24))
-		draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.25))
-		draw_rect(r, Renk.IYI)
-		draw_rect(r, Renk.MUREKKEP, false, 3.0)
-		draw_rect(Rect2(q - Vector2(9, 3), Vector2(18, 6)), Renk.YAZI)
-		draw_rect(Rect2(q - Vector2(3, 9), Vector2(6, 18)), Renk.YAZI)
+		_k.draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.25))
+		_k.draw_rect(r, Renk.IYI)
+		_k.draw_rect(r, Renk.MUREKKEP, false, 3.0)
+		_k.draw_rect(Rect2(q - Vector2(9, 3), Vector2(18, 6)), Renk.YAZI)
+		_k.draw_rect(Rect2(q - Vector2(3, 9), Vector2(6, 18)), Renk.YAZI)
 	if m.halatsiz_t <= 0.0:
 		_halat()
 	for r: Dictionary in m.robotlar:
@@ -792,62 +801,64 @@ func _robot(r: Dictionary) -> void:
 	var v: Vector2 = r["v"]
 	var renk: Color = Renk.ROBOT[r["tur"]]
 	var adim := sin(zaman * 14.0 + p.x * 0.1) * 3.0 * clampf(v.length() / 40.0, 0.0, 1.0)
-	_daire(self, p + Vector2(4, 6), b, Color(0, 0, 0, 0.25))
+	_daire(_k, p + Vector2(4, 6), b, Color(0, 0, 0, 0.25))
 	var yan := Vector2.from_angle(v.angle()).orthogonal() if v.length() > 5.0 else Vector2.RIGHT
 	for k: float in [-1.0, 1.0]:
 		var ayak := p + yan * k * b * 0.85 + yan.orthogonal() * adim * k
-		_daire(self, ayak, b * 0.34, Renk.MUREKKEP)
+		_daire(_k, ayak, b * 0.34, Renk.MUREKKEP)
 	match r["tur"]:
 		"kova":
 			var kr := Rect2(p - Vector2(b, b) * 0.9, Vector2(b, b) * 1.8)
-			draw_rect(kr.grow(3), Renk.MUREKKEP)
-			draw_rect(kr, renk if int(r["can"]) > 1 else renk.darkened(0.25))
-			draw_rect(kr.grow(-5), renk.lightened(0.2), false, 3.0)
+			_k.draw_rect(kr.grow(3), Renk.MUREKKEP)
+			_k.draw_rect(kr, renk if int(r["can"]) > 1 else renk.darkened(0.25))
+			_k.draw_rect(kr.grow(-5), renk.lightened(0.2), false, 3.0)
 			if int(r["can"]) == 1:
-				draw_polyline(PackedVector2Array([kr.position + Vector2(4, 2), p + Vector2(-2, -2), p + Vector2(5, 4), kr.end - Vector2(3, 6)]), Renk.MUREKKEP, 2.5)
+				_k.draw_polyline(PackedVector2Array([kr.position + Vector2(4, 2), p + Vector2(-2, -2), p + Vector2(5, 4), kr.end - Vector2(3, 6)]), Renk.MUREKKEP, 2.5)
 		"makas":
 			var u := Vector2.from_angle(v.angle()) if float(r["kes_t"]) <= 0.0 else yan
 			var ac := 0.25 + 0.35 * absf(sin(zaman * (22.0 if float(r["kes_t"]) > 0.0 else 8.0)))
 			for k: float in [-1.0, 1.0]:
-				draw_line(p, p + u.rotated(ac * k) * b * 2.1, Renk.MUREKKEP, 7.0)
-				draw_line(p, p + u.rotated(ac * k) * b * 2.0, Renk.BAYRAK_A, 4.0)
-			_daire(self, p, b + 2.5, Renk.MUREKKEP)
-			_daire(self, p, b, renk)
+				_k.draw_line(p, p + u.rotated(ac * k) * b * 2.1, Renk.MUREKKEP, 7.0)
+				_k.draw_line(p, p + u.rotated(ac * k) * b * 2.0, Renk.BAYRAK_A, 4.0)
+			_daire(_k, p, b + 2.5, Renk.MUREKKEP)
+			_daire(_k, p, b, renk)
 		_:
-			_daire(self, p, b + 2.5, Renk.MUREKKEP)
-			_daire(self, p, b, renk)
-			draw_line(p + Vector2(0, -b), p + Vector2(0, -b - 7), Renk.MUREKKEP, 3.0)
+			_daire(_k, p, b + 2.5, Renk.MUREKKEP)
+			_daire(_k, p, b, renk)
+			_k.draw_line(p + Vector2(0, -b), p + Vector2(0, -b - 7), Renk.MUREKKEP, 3.0)
 
 
 ## Karanlıktan etkilenmeyenler: ampul, can halkası, robot gözleri, doğuş uyarısı, kesme halkası, yazılar.
 func _ust_ciz() -> void:
 	if not (dunya is Mesai):
 		return
+	var u := Kayit.new(_ust)
 	var m: Mesai = dunya
 	for l: Dictionary in m.lambalar:
 		var p: Vector2 = l["p"]
 		var oran := float(l["can"]) / Mesai.LAMBA_CAN
 		if oran > 0.0:
-			_daire(_ust, p, 10.0, Renk.LAMBA_ISIK)
-			_daire(_ust, p, 5.0, Color.WHITE)
-		_ust.draw_arc(p, 33.0, 0, TAU, 32, Color(Renk.MUREKKEP, 0.7), 7.0)
+			_daire(u, p, 10.0, Renk.LAMBA_ISIK)
+			_daire(u, p, 5.0, Color.WHITE)
+		u.draw_arc(p, 33.0, 0, TAU, 32, Color(Renk.MUREKKEP, 0.7), 7.0)
 		var renk := Renk.KOTU.lerp(Renk.IYI, clampf(oran * 1.4 - 0.3, 0.0, 1.0))
 		if float(l["sars"]) > 0.2:
 			renk = Color.WHITE
-		_ust.draw_arc(p, 33.0, -PI / 2.0, -PI / 2.0 + TAU * oran, 32, renk, 5.0)
+		u.draw_arc(p, 33.0, -PI / 2.0, -PI / 2.0 + TAU * oran, 32, renk, 5.0)
 	for r: Dictionary in m.robotlar:
 		var p: Vector2 = r["p"]
 		if float(r["dogus"]) > 0.0:
-			_ust.draw_arc(p, 30.0 * float(r["dogus"]) / Mesai.DOGUS_SURE + 6.0, 0, TAU, 20, Color(Renk.ROBOT_GOZ, 0.8), 3.0)
+			u.draw_arc(p, 30.0 * float(r["dogus"]) / Mesai.DOGUS_SURE + 6.0, 0, TAU, 20, Color(Renk.ROBOT_GOZ, 0.8), 3.0)
 			continue
 		var v: Vector2 = r["v"]
 		var bak := v.normalized() * 3.0
 		var ara := float(r["r"]) * 0.38
 		for k: float in [-1.0, 1.0]:
-			_daire(_ust, p + bak + Vector2(ara * k, -1), 3.2, Renk.ROBOT_GOZ)
+			_daire(u, p + bak + Vector2(ara * k, -1), 3.2, Renk.ROBOT_GOZ)
 		if float(r["kes_t"]) > 0.0:
-			_ust.draw_arc(p, 24.0, -PI / 2.0, -PI / 2.0 + TAU * float(r["kes_t"]) / Mesai.KESME_SURE, 24, Renk.GERGIN, 5.0)
+			u.draw_arc(p, 24.0, -PI / 2.0, -PI / 2.0 + TAU * float(r["kes_t"]) / Mesai.KESME_SURE, 24, Renk.GERGIN, 5.0)
 	if yazilar_acik:
-		_etiket_ciz(_ust)
+		_etiket_ciz(u)
 		for y: Dictionary in _yazilar:
-			_yazi(y["p"], y["metin"], 24, Color(y["renk"], clampf(float(y["omur"]) * 2.0, 0.0, 1.0)), true, _ust)
+			_yazi(y["p"], y["metin"], 24, Color(y["renk"], clampf(float(y["omur"]) * 2.0, 0.0, 1.0)), true, u)
+	u.bas(_ust)

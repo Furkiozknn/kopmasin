@@ -54,7 +54,9 @@ func _ready() -> void:
 	ortak = preload("res://gorunum/ortak.gd").new()
 	ortak.taban = 0.8
 	ortak.adres = "https://furkiozknn.github.io/kopmasin/"
-	ortak.menude = func() -> bool: return mod in ["menu", "secim", "duraklat"]
+	ortak.menude = func() -> bool:
+		ortak.kose.y = 1.0 if mod == "duraklat" else 0.0   # duraklatınca süreyi örtmesin
+		return mod in ["menu", "secim", "duraklat"]
 	ortak.paylas = _paylas_metni
 	add_child(ortak)
 	_yukle()

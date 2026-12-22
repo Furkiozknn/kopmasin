@@ -1,4 +1,4 @@
-# Kopmasın!: durum (22.12.2026, sürüm 0.5.2)
+# Kopmasın!: durum (22.12.2026, sürüm 0.5.3)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -121,3 +121,6 @@
 ## v0.5.2 (22.12.2026)
 - Duraklatma düğmesi halat göstergesinin üstünden alındı; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
 - Dokunmatikte ayrı metin: çeviri tablosunda `DOKUNMA`. Paylaşma düğmesi tıklanarak denendi.
+
+## v0.5.3 (22.12.2026)
+- Tablette akıcılık: saha tek çizimde toplanıyor. Duraklatınca düğmeler süreyi örtmez. Yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.

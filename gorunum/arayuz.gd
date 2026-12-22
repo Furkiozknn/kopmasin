@@ -2,6 +2,7 @@ extends Control
 ## Bütün arayüz: menü, bölüm seçimi, oyun içi gösterge, duraklatma, bölüm sonu, geçiş perdesi.
 ## Fare tıklaması event.position ile çözülür; düğme alanları her çizimde yeniden kurulur.
 
+const Kayit = preload("res://gorunum/kayit.gd")      # tek çizimde toplama
 signal istek(eylem: String, veri: Variant)
 
 var mod := "menu" # menu, secim, oyun, duraklat, son
@@ -122,6 +123,7 @@ func _panel(r: Rect2) -> void:
 
 
 func _yildiz(m: Vector2, r: float, dolu: bool, olcek: float = 1.0) -> void:
+	var _k := Kayit.new(self)
 	var poli := PackedVector2Array()
 	for k in 10:
 		var rr := r * olcek * (1.0 if k % 2 == 0 else 0.45)
@@ -129,10 +131,11 @@ func _yildiz(m: Vector2, r: float, dolu: bool, olcek: float = 1.0) -> void:
 	var golge := PackedVector2Array()
 	for q: Vector2 in poli:
 		golge.append(q + Vector2(3, 4))
-	draw_colored_polygon(golge, Color(0, 0, 0, 0.3))
-	draw_colored_polygon(poli, Renk.ALTIN if dolu else Color(Renk.MUREKKEP, 0.6))
+	_k.draw_colored_polygon(golge, Color(0, 0, 0, 0.3))
+	_k.draw_colored_polygon(poli, Renk.ALTIN if dolu else Color(Renk.MUREKKEP, 0.6))
 	poli.append(poli[0])
-	draw_polyline(poli, Renk.MUREKKEP, 2.5)
+	_k.draw_polyline(poli, Renk.MUREKKEP, 2.5)
+	_k.bas(self)
 
 
 static func sure_yazi(t: float) -> String:
@@ -183,11 +186,13 @@ func _menu(e: Vector2) -> void:
 	for k in 17:
 		var t := float(k) / 16.0
 		nokta.append(a.lerp(b, t) + Vector2(0, sin(t * PI) * (14.0 + sin(zaman * 2.0) * 6.0)))
-	draw_polyline(nokta, Renk.MUREKKEP, 9.0)
-	draw_polyline(nokta, Renk.HALAT, 5.0)
+	var kc := Kayit.new()
+	kc.draw_polyline(nokta, Renk.MUREKKEP, 9.0)
+	kc.draw_polyline(nokta, Renk.HALAT, 5.0)
 	var sahne_s: GDScript = preload("res://gorunum/sahne.gd")
-	sahne_s.araba(self, a, PI, 0, 1.6, 0.0, sin(zaman * 3.0))
-	sahne_s.araba(self, b, 0.0, 1, 1.6, 0.0, -sin(zaman * 3.0))
+	sahne_s.araba(kc, a, PI, 0, 1.6, 0.0, sin(zaman * 3.0))
+	sahne_s.araba(kc, b, 0.0, 1, 1.6, 0.0, -sin(zaman * 3.0))
+	kc.bas(self)
 	_yazi(Vector2(0, m.y + 128), "İki küçük çekici, bir halat. Halat koparsa baştan.", 24, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	var g := 340.0
 	var y := m.y + 168
