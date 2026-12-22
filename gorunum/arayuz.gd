@@ -107,6 +107,7 @@ func _dugme(r: Rect2, metin: String, eylem: String, veri: Variant = null, boy: i
 
 
 func _yazi(p: Vector2, metin: String, boy: int, renk: Color, gen: float = -1.0, hiza := HORIZONTAL_ALIGNMENT_LEFT, kenar := 0) -> void:
+	metin = tr(metin)
 	if kenar > 0:
 		draw_string_outline(_font, p, metin, hiza, gen, boy, kenar, Color(Renk.MUREKKEP, renk.a))
 	draw_string(_font, p, metin, hiza, gen, boy, renk)

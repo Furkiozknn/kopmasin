@@ -26,6 +26,7 @@ var _oto_r := RandomNumberGenerator.new()
 var _args: Dictionary = {}
 var _oto := false
 var dokun: CanvasLayer             # telefon tuşları
+var ortak: CanvasLayer             # dil, ses seviyesi, paylaşma
 
 
 func _ready() -> void:
@@ -47,6 +48,11 @@ func _ready() -> void:
 	dokun.duzen = _dokun_duzen
 	dokun.iki_cubuk = func() -> bool: return oyuncu_sayisi == 2
 	add_child(dokun)
+	ortak = preload("res://gorunum/ortak.gd").new()
+	ortak.adres = "https://furkiozknn.github.io/kopmasin/"
+	ortak.menude = func() -> bool: return mod in ["menu", "secim", "duraklat"]
+	ortak.paylas = _paylas_metni
+	add_child(ortak)
 	_yukle()
 	if _args.has("boyut"):
 		var b: PackedStringArray = str(_args["boyut"]).split("x")
@@ -240,6 +246,14 @@ func _tus_eylemi(k: int) -> void:
 			elif k == KEY_ESCAPE:
 				_istek("secim", null)
 
+
+## Oyun sonunda paylaşılacak cümle.
+func _paylas_metni() -> String:
+	if mod != "son" or _oto:
+		return ""
+	if dunya is Mesai:
+		return "Kopmasın! Gece Mesaisi'nde %d puan yaptım. Sen kaç yaparsın?" % int((dunya as Mesai).puan)
+	return "Kopmasın! oyununda %d. bölümü %s sürede geçtim. Sen dene!" % [dunya.bolum_no + 1, arayuz.sure_yazi(dunya.t)]
 
 ## Telefonda ekranda görünecek tuşlar.
 func _dokun_duzen() -> Array:

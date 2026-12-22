@@ -323,7 +323,7 @@ func _draw() -> void:
 
 func _etiket_ciz(c: CanvasItem) -> void:
 	for i in 2:
-		var et: String = etiketler[i]
+		var et: String = tr(etiketler[i])
 		if et == "":
 			continue
 		var q: Vector2 = (dunya.arabalar[i]["p"] as Vector2) + Vector2(0, -36)
@@ -336,6 +336,7 @@ func _etiket_ciz(c: CanvasItem) -> void:
 
 
 func _yazi(p: Vector2, metin: String, boy: int, renk: Color, orta: bool = false, c: CanvasItem = self) -> void:
+	metin = tr(metin)
 	var gen := _font.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	var q := p - Vector2(gen * 0.5 if orta else 0.0, 0)
 	c.draw_string_outline(_font, q, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 6, Color(Renk.MUREKKEP, renk.a))

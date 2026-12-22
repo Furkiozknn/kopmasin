@@ -1,5 +1,7 @@
 # Kopmasın!
 
+*English:* free browser game, [play it here](https://furkiozknn.github.io/kopmasin/). The menu has a Türkçe/English button.
+
 İki küçük çekici bir halatla bağlı: halat gerilince çeker, koparsa son kontrol noktasına dönersiniz.
 Üstten görünümlü, dokuz kısa bölümlük bir oyuncak şantiye. İki kişi aynı klavyede ya da tek kişi yardımcı arabayla.
 
@@ -58,6 +60,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 
 ## Sürüm
 
+- `v0.4.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.3.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 - `v0.2.0`: Gece Mesaisi kipi (halatla robot biçme, dalgalar, rekor).
 - `v0.2.1`: müzik ve müzik ayarı.
