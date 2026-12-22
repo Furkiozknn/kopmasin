@@ -25,6 +25,7 @@ var mesai_rekor: Dictionary = {} # "1"/"2" kişi -> [puan, dalga]
 var _oto_r := RandomNumberGenerator.new()
 var _args: Dictionary = {}
 var _oto := false
+var dokun: CanvasLayer             # telefon tuşları
 
 
 func _ready() -> void:
@@ -42,6 +43,10 @@ func _ready() -> void:
 	arayuz.web = OS.has_feature("web")
 	ses = preload("res://gorunum/ses.gd").new()
 	add_child(ses)
+	dokun = preload("res://gorunum/dokunmatik.gd").new()
+	dokun.duzen = _dokun_duzen
+	dokun.iki_cubuk = func() -> bool: return oyuncu_sayisi == 2
+	add_child(dokun)
 	_yukle()
 	if _args.has("boyut"):
 		var b: PackedStringArray = str(_args["boyut"]).split("x")
@@ -236,6 +241,13 @@ func _tus_eylemi(k: int) -> void:
 				_istek("secim", null)
 
 
+## Telefonda ekranda görünecek tuşlar.
+func _dokun_duzen() -> Array:
+	if mod != "oyun" or _oto:
+		return []
+	return [{"ad": "Çapa", "tus": KEY_SPACE}, {"ad": "Araba", "tus": KEY_TAB}]
+
+
 func _basili(kodlar: Array) -> bool:
 	for k: int in kodlar:
 		if _tuslar.has(k):
@@ -247,12 +259,23 @@ func _sema(sol: Array, sag: Array, ileri: Array, geri: Array) -> Dictionary:
 	return {"gaz": float(_basili(ileri)) - float(_basili(geri)), "don": float(_basili(sag)) - float(_basili(sol)), "fren": false}
 
 
+## Telefonda araba çubuğun gösterdiği yöne gider; hedef arkada kalıyorsa geri geri yanaşır.
+func _cubukla(g: Dictionary, cubuk: int, araba: int) -> Dictionary:
+	var y: Vector2 = dokun.yon(cubuk) if dokun != null else Vector2.ZERO
+	if y == Vector2.ZERO:
+		return g
+	var fark := angle_difference(float(dunya.arabalar[araba]["a"]), y.angle())
+	if absf(fark) < 2.4:
+		return {"gaz": 1.0, "don": clampf(fark * 2.6, -1.0, 1.0), "fren": false}
+	return {"gaz": -1.0, "don": clampf(-angle_difference(PI, fark) * 2.6, -1.0, 1.0), "fren": false}
+
+
 func _girdiler(dt: float) -> Array:
 	var wasd := [[KEY_A], [KEY_D], [KEY_W], [KEY_S]]
 	var oklar := [[KEY_LEFT], [KEY_RIGHT], [KEY_UP], [KEY_DOWN]]
 	if oyuncu_sayisi == 2:
-		return [_sema(wasd[0], wasd[1], wasd[2], wasd[3]), _sema(oklar[0], oklar[1], oklar[2], oklar[3])]
-	var ben := _sema(wasd[0] + oklar[0], wasd[1] + oklar[1], wasd[2] + oklar[2], wasd[3] + oklar[3])
+		return [_cubukla(_sema(wasd[0], wasd[1], wasd[2], wasd[3]), 0, 0), _cubukla(_sema(oklar[0], oklar[1], oklar[2], oklar[3]), 1, 1)]
+	var ben := _cubukla(_sema(wasd[0] + oklar[0], wasd[1] + oklar[1], wasd[2] + oklar[2], wasd[3] + oklar[3]), 0, aktif)
 	var o: Dictionary
 	if dunya is Mesai:
 		o = {"gaz": 0.0, "don": 0.0, "fren": true} if _basili([KEY_SPACE]) else Mesai.kanat_girdi(dunya, 1 - aktif)

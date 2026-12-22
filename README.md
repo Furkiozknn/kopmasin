@@ -54,10 +54,11 @@ godot --headless --path . -s res://testler/calistir.gd
 ## Bilinen eksikler
 
 Prototip. Dokuz bölüm var (ilk oynayış yaklaşık 10-15 dakika), müzik yok, halat duvara sarılmıyor, çevrimiçi yok.
-Gerçek iki oyuncuyla ve telefonda denenmedi.
+Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon benzetiminde denendi.
 
 ## Sürüm
 
+- `v0.3.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 - `v0.2.0`: Gece Mesaisi kipi (halatla robot biçme, dalgalar, rekor).
 - `v0.2.1`: müzik ve müzik ayarı.
 - `v0.1.0`: ilk sürüm. Dokuz bölüm, aynı klavyede iki kişi, yardımcılı tek kişi.

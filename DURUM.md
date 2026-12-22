@@ -1,4 +1,4 @@
-# Kopmasın!: durum (22.12.2026, sürüm 0.2.1)
+# Kopmasın!: durum (22.12.2026, sürüm 0.3.0)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -103,3 +103,7 @@
 ## Yedek
 
 - `_yedek\halatli-arabalar_20261218-231700_ilk-surum.zip`
+
+## Dokunmatik (v0.3.0, 22.12.2026)
+- `dokunmatik.gd` dokunuşu klavye tuşuna çevirir; düğmeler `ana.gd`/`main.gd` içindeki `_dokun_duzen` ile seçilir. Üretilen tuşlar `ekran_tusu` meta işareti taşır (cihaz no değiştirilirse InputMap eşleşmez).
+- 844x390 ve dik ekran benzetiminde denendi; gerçek telefonda denenmedi.
