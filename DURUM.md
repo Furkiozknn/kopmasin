@@ -1,4 +1,4 @@
-# Kopmasın!: durum (22.12.2026, sürüm 0.4.0)
+# Kopmasın!: durum (22.12.2026, sürüm 0.5.0)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -8,7 +8,7 @@
 
 ## Oynanış
 
-- **Bölümler:** 9 kısa bölüm. Her biri yeni bir şey öğretir:
+- **Bölümler:** 15 kısa bölüm (10-15 aşağıda). Her biri yeni bir şey öğretir:
   1. sürüş ve halat
   2. direkler
   3. köprü ve sarkma
@@ -57,7 +57,7 @@
 - `mantik/veri.gd`: bütün sayılar.
 - `mantik/dunya.gd`: durum ve kurallar. `adim(dt, girdiler)` her araba için `{gaz, don, fren}` alır.
 - `mantik/mesai.gd`: Gece Mesaisi (Dunya'dan türer): lambalar, robotlar, dalgalar, puan, kanat ve deneme sürücüsü.
-- `mantik/bolumler.gd`: 9 bölüm verisi.
+- `mantik/bolumler.gd`: 15 bölüm verisi.
 - `mantik/bot.gd`: rota sürücüsü, takipçi, kasa itme, savrukluk, cıvata sapması.
 - `gorunum/`: `renk.gd`, `sahne.gd` (çizim, kamera, efekt), `arayuz.gd` (menü, seçim, gösterge, paneller), `ses.gd`.
 - `ana.gd`: girdi, döngü, kayıt, otomasyon.
@@ -111,3 +111,9 @@
 ## Dil, ses, paylaşma (v0.4.0, 22.12.2026)
 - dokunmatik.gd ile aynı klasördeki `ortak.gd`, `dil.gd`, `ceviri.gd`. Kodda Türkçe metin anahtardır; yeni metin ekleyince `ceviri` tablosuna İngilizcesi de eklenir (`#` sayı, `{}` herhangi metin, sıra aynı kalmalı).
 - Çevrilmemiş metinler: `godot --path . -- --dil=en` kapanırken `EKSIK` satırı yazar.
+
+## Yeni bölümler ve oyun kolu (v0.5.0, 22.12.2026)
+- 10 Buz pisti, 11 Kesik ışık, 12 Kaygan kasa, 13 Paketleme hattı, 14 Işıklı köprü, 15 Son vardiya. Liste 6 sütun; Gece Mesaisi kartı 16. sırada (`arayuz.MESAI_KART`).
+- `buzlar`: yanal tutuş 9 yerine 1,3; kasa uzun kayar. `lazerler` [x1, y1, x2, y2, yanık sn, sönük sn, faz]: yanarken halata değerse kopar, arabaya zararı yok.
+- Bot bütün bölümleri bitiriyor (365 doğrulama). Oyun kolu gerçek kolla denenmedi.
+- Kol: sol çubuk sürer; iki kişide ikinci kol, yoksa sağ çubuk. A çapa/seç, Y araba değiştir, Start duraklat, Back baştan, menüde X iki kişi.

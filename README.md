@@ -3,10 +3,10 @@
 *English:* free browser game, [play it here](https://furkiozknn.github.io/kopmasin/). The menu has a Türkçe/English button.
 
 İki küçük çekici bir halatla bağlı: halat gerilince çeker, koparsa son kontrol noktasına dönersiniz.
-Üstten görünümlü, dokuz kısa bölümlük bir oyuncak şantiye. İki kişi aynı klavyede ya da tek kişi yardımcı arabayla.
+Üstten görünümlü, on beş kısa bölümlük bir oyuncak şantiye. İki kişi aynı klavyede ya da tek kişi yardımcı arabayla.
 
 Two little tow trucks tied together by one rope: it pulls when it goes taut, and if it snaps you are back at
-the last checkpoint. A top-down co-op puzzle-driving game with nine short levels. Two players on one keyboard,
+the last checkpoint. A top-down co-op puzzle-driving game with fifteen short levels. Two players on one keyboard,
 or solo with a helper truck. Night Shift mode: mow down runaway robots with the rope before they chew out your lamps.
 Made with Godot 4.
 
@@ -20,6 +20,7 @@ Made with Godot 4.
 - **Halat fazla gerilirse kopar.** Kimin çektiği ekrana yazılır; bölüm sonunda kim kaç kez kopardı görünür.
 - Çukurda halat gerginse ve arkadaşın yoldaysa araba sarkar; arkadaşın seni tutar. Halat gevşekse düşersin.
 - Kasaları araba iter, gergin halat süpürür. Çukura düşen kasa çukuru doldurur, plakaya giren kasa kapıyı açar.
+- Buzda teker tutmaz. Yanan kızıl ışın halatı keser, sönünce geçilir.
 - Her bölümde üç yıldız: bitirmek, süre hedefi, bütün cıvatalar.
 - **Gece Mesaisi** (bölüm listesinin son kartı, hep açık): kaçak robotlar şantiyenin üç lambasını kemirir. Tek silahınız
   halat: arabaları ayırıp gerin ve robotların üstünden hızla süpürün. Makaslı robotlar halatı keser (ezin ya da savurun),
@@ -36,6 +37,8 @@ Made with Godot 4.
 | Duraklat | Esc | Esc |
 
 A ve D arabayı kendi yönüne göre sola ve sağa çevirir. Menüler fareyle de kullanılır.
+
+Oyun kolu: çubukla sür, A yardımcıyı frene al ya da seç, Y araba değiştir, Start duraklat, Back baştan. İki kişide iki kol ya da tek kolun iki çubuğu (gerçek kolla denenmedi).
 
 ## Yerelde çalıştırma
 
@@ -55,11 +58,12 @@ godot --headless --path . -s res://testler/calistir.gd
 
 ## Bilinen eksikler
 
-Prototip. Dokuz bölüm var (ilk oynayış yaklaşık 10-15 dakika), müzik yok, halat duvara sarılmıyor, çevrimiçi yok.
+Prototip. On beş bölüm var, halat duvara sarılmıyor, çevrimiçi yok.
 Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon benzetiminde denendi.
 
 ## Sürüm
 
+- `v0.5.0`: altı yeni bölüm (toplam 15): kaygan buz, halatı kesen yanıp sönen ışın ve bunların birleşimleri. Oyun kolu desteği (iki kol ya da tek kolun iki çubuğu).
 - `v0.4.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.3.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 - `v0.2.0`: Gece Mesaisi kipi (halatla robot biçme, dalgalar, rekor).

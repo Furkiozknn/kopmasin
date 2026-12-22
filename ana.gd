@@ -15,6 +15,7 @@ var yardimci: Bot
 var _menu_botlar: Array = []
 var _oto_botlar: Array = []
 var _tuslar: Dictionary = {}
+var _kol_basili: Dictionary = {} # basılı kol düğmesi -> klavye tuşu
 var _bekle_t := 0.0 # kopma/düşme sonrası kısa duraklama
 var _kamera_t := -1.0
 var _son_t := -1.0 # bitişten sonra panel gecikmesi
@@ -180,7 +181,43 @@ func _tus_kodu(e: InputEventKey) -> int:
 	return int(e.physical_keycode if e.physical_keycode != 0 else e.keycode)
 
 
+## Oyun kolu düğmesi klavye tuşu gibi işlenir; menüde B geri, X iki kişi.
+func _kol_dugmesi(d: int) -> int:
+	match d:
+		JOY_BUTTON_A:
+			return KEY_ESCAPE if mod == "duraklat" else KEY_SPACE
+		JOY_BUTTON_B:
+			return KEY_ESCAPE if mod != "oyun" else 0
+		JOY_BUTTON_X:
+			return KEY_2 if mod == "menu" else 0
+		JOY_BUTTON_Y:
+			return KEY_TAB
+		JOY_BUTTON_START:
+			return KEY_ESCAPE if mod in ["oyun", "duraklat"] else KEY_ENTER
+		JOY_BUTTON_BACK:
+			return KEY_R
+		JOY_BUTTON_DPAD_LEFT:
+			return KEY_LEFT
+		JOY_BUTTON_DPAD_RIGHT:
+			return KEY_RIGHT
+		JOY_BUTTON_DPAD_UP:
+			return KEY_UP
+		JOY_BUTTON_DPAD_DOWN:
+			return KEY_DOWN
+	return 0
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton:
+		if not e.pressed:
+			_kol_basili.erase(e.device * 100 + e.button_index)
+			return
+		var kk := _kol_dugmesi(e.button_index)
+		if kk == 0:
+			return
+		_kol_basili[e.device * 100 + e.button_index] = kk
+		_tus_eylemi(kk)
+		return
 	if not (e is InputEventKey):
 		return
 	var k := _tus_kodu(e)
@@ -204,6 +241,8 @@ func _tus_eylemi(k: int) -> void:
 		"menu":
 			if k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 				_istek("kisi", 1)
+			elif k == KEY_2:
+				_istek("kisi", 2)
 		"secim":
 			if k == KEY_ESCAPE:
 				_istek("menu", null)
@@ -214,9 +253,9 @@ func _tus_eylemi(k: int) -> void:
 			elif k in [KEY_RIGHT, KEY_D]:
 				arayuz.kart_sec(1)
 			elif k in [KEY_UP, KEY_W]:
-				arayuz.kart_sec(-5)
+				arayuz.kart_sec(-arayuz.SUTUN)
 			elif k in [KEY_DOWN, KEY_S]:
-				arayuz.kart_sec(5)
+				arayuz.kart_sec(arayuz.SUTUN)
 		"oyun":
 			if k == KEY_ESCAPE:
 				mod = "duraklat"
@@ -264,7 +303,7 @@ func _dokun_duzen() -> Array:
 
 func _basili(kodlar: Array) -> bool:
 	for k: int in kodlar:
-		if _tuslar.has(k):
+		if _tuslar.has(k) or (k == KEY_SPACE and k in _kol_basili.values()):
 			return true
 	return false
 
@@ -277,11 +316,29 @@ func _sema(sol: Array, sag: Array, ileri: Array, geri: Array) -> Dictionary:
 func _cubukla(g: Dictionary, cubuk: int, araba: int) -> Dictionary:
 	var y: Vector2 = dokun.yon(cubuk) if dokun != null else Vector2.ZERO
 	if y == Vector2.ZERO:
+		y = _kol_yonu(cubuk)
+	if y == Vector2.ZERO:
 		return g
 	var fark := angle_difference(float(dunya.arabalar[araba]["a"]), y.angle())
 	if absf(fark) < 2.4:
 		return {"gaz": 1.0, "don": clampf(fark * 2.6, -1.0, 1.0), "fren": false}
 	return {"gaz": -1.0, "don": clampf(-angle_difference(PI, fark) * 2.6, -1.0, 1.0), "fren": false}
+
+
+## Oyun kolu: tek kişide sol çubuk. İki kişide her oyuncuya bir kol; tek kol varsa sol ve sağ çubuk paylaşılır.
+func _kol_yonu(no: int) -> Vector2:
+	var kollar := Input.get_connected_joypads()
+	if kollar.is_empty():
+		return Vector2.ZERO
+	var sag := no == 1 and kollar.size() < 2
+	var kol: int = kollar[no] if no < kollar.size() else kollar[0]
+	var v := Vector2(Input.get_joy_axis(kol, JOY_AXIS_RIGHT_X if sag else JOY_AXIS_LEFT_X), Input.get_joy_axis(kol, JOY_AXIS_RIGHT_Y if sag else JOY_AXIS_LEFT_Y))
+	if v.length() > 0.3:
+		return v
+	for d: Array in [[JOY_BUTTON_DPAD_LEFT, Vector2.LEFT], [JOY_BUTTON_DPAD_RIGHT, Vector2.RIGHT], [JOY_BUTTON_DPAD_UP, Vector2.UP], [JOY_BUTTON_DPAD_DOWN, Vector2.DOWN]]:
+		if not sag and Input.is_joy_button_pressed(kol, d[0]):
+			return d[1]
+	return Vector2.ZERO
 
 
 func _girdiler(dt: float) -> Array:
@@ -347,6 +404,10 @@ func _olaylari_isle() -> void:
 		match o["tur"]:
 			"koptu":
 				ses.cal("koptu")
+				if o.has("lazer"):
+					arayuz.bildir("Işın halatı kesti! Sönmesini bekleyin.", Renk.LAZER, 2.2)
+					_sifirlandi()
+					continue
 				var s: int = o["suclu"]
 				var kim := Renk.ARABA_AD[s]
 				if oyuncu_sayisi == 1:

@@ -102,6 +102,8 @@ func adim(dt: float, girdiler: Array) -> void:
 	_halat(dt)
 	if bitti or olaylar.any(func(o: Dictionary) -> bool: return o["tur"] == "koptu"):
 		return
+	if _lazerler():
+		return
 	_kasalar_adim(dt)
 	_carpismalar()
 	_cukurlar(dt)
@@ -118,6 +120,10 @@ func _araba_adim(i: int, dt: float, g: Dictionary) -> void:
 	var cekis: bool = a["durum"] == "yol"
 	var sarkik: bool = a["durum"] == "sarkik"
 	var gaz: float = clampf(float(g.get("gaz", 0.0)), -1.0, 1.0)
+	var buz := buzda(a["p"])
+	a["buz"] = buz
+	if buz:
+		gaz *= Veri.BUZ_IVME
 	var don: float = clampf(float(g.get("don", 0.0)), -1.0, 1.0)
 	a["don"] = don
 	a["gaz"] = gaz
@@ -142,14 +148,14 @@ func _araba_adim(i: int, dt: float, g: Dictionary) -> void:
 			else:
 				v += ileri * gaz * Veri.GERI_IVME * dt
 		if g.get("fren", false):
-			v *= exp(-Veri.FREN * dt)
+			v *= exp(-Veri.FREN * (Veri.BUZ_FREN if buz else 1.0) * dt)
 	# Tutuş: yanal hız söner (çukurda tutuş yok).
 	hiz_ileri = v.dot(ileri)
 	var yanal := v - ileri * hiz_ileri
 	a["kayma"] = yanal.length()
 	if cekis:
-		yanal *= exp(-Veri.YANAL_TUTUS * dt)
-		hiz_ileri *= exp(-Veri.SURTUNME * dt)
+		yanal *= exp(-(Veri.BUZ_TUTUS if buz else Veri.YANAL_TUTUS) * dt)
+		hiz_ileri *= exp(-Veri.SURTUNME * (0.6 if buz else 1.0) * dt)
 		hiz_ileri = clampf(hiz_ileri, -Veri.AZAMI_GERI, Veri.AZAMI_HIZ)
 	elif sarkik:
 		yanal *= exp(-2.0 * dt)
@@ -164,6 +170,36 @@ func _araba_adim(i: int, dt: float, g: Dictionary) -> void:
 			a["p"] = (a["p"] as Vector2) + Vector2(b[1], b[2]).normalized() * Veri.BANT_HIZ * dt
 	a["v"] = v
 	a["p"] = (a["p"] as Vector2) + v * dt
+
+
+func buzda(p: Vector2) -> bool:
+	for r: Array in bolum.get("buzlar", []):
+		if _rect(r).has_point(p):
+			return true
+	return false
+
+
+## Lazer [x1, y1, x2, y2, yanık sn, sönük sn, faz]: yanıyor mu ve bu durumun bitmesine kaç saniye var.
+func lazer_durum(l: Array) -> Array:
+	var tur := float(l[4]) + float(l[5])
+	var f := fposmod(t + float(l[6]), tur)
+	return [true, float(l[4]) - f] if f < float(l[4]) else [false, tur - f]
+
+
+## Yanan lazere değen halat kesilir; arabalara zararı yoktur.
+func _lazerler() -> bool:
+	var pa: Vector2 = arabalar[0]["p"]
+	var pb: Vector2 = arabalar[1]["p"]
+	for l: Array in bolum.get("lazerler", []):
+		if not lazer_durum(l)[0]:
+			continue
+		var kes: Variant = Geometry2D.segment_intersects_segment(pa, pb, Vector2(l[0], l[1]), Vector2(l[2], l[3]))
+		if kes != null:
+			kopma_sayisi += 1
+			olaylar.append({"tur": "koptu", "lazer": true, "p": kes, "suclu": 0, "pa": pa, "pb": pb})
+			_geri_don()
+			return true
+	return false
 
 
 func _halat(dt: float) -> void:
@@ -366,7 +402,7 @@ func _kasalar_adim(dt: float) -> void:
 		for b: Array in bolum.get("bantlar", []):
 			if _rect(b[0]).has_point(k["p"]):
 				k["p"] = (k["p"] as Vector2) + Vector2(b[1], b[2]).normalized() * Veri.BANT_HIZ * dt
-		k["v"] = (k["v"] as Vector2) * exp(-Veri.KASA_SURTUNME * dt)
+		k["v"] = (k["v"] as Vector2) * exp(-(Veri.BUZ_KASA if buzda(k["p"]) else Veri.KASA_SURTUNME) * dt)
 		k["p"] = (k["p"] as Vector2) + (k["v"] as Vector2) * dt
 		if cukurda(k["p"]):
 			# Kasa çukura düşerse çukuru doldurur: üstünden geçilir.

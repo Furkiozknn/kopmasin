@@ -24,7 +24,8 @@ var _perde := 0.0
 var _gosterilen_gerilim := 0.0
 var _kb_sec := 0 # klavyeyle seçili kart
 var mesai_rekor: Dictionary = {} # "1"/"2" kişi -> [puan, dalga]
-const MESAI_KART := 9 # bölümlerden sonraki kart: Gece Mesaisi, hep açık
+const SUTUN := 6
+const MESAI_KART := 15 # bölümlerden sonraki kart: Gece Mesaisi, hep açık
 
 
 func _ready() -> void:
@@ -205,12 +206,12 @@ func _secim(e: Vector2) -> void:
 	_yazi(Vector2(0, 70), "Bölümler", 46, Renk.ALTIN, e.x, HORIZONTAL_ALIGNMENT_CENTER, 12)
 	_dugme(Rect2(e.x * 0.5 - 170, 92, 340, 44), ("Tek kişi" if oyuncu_sayisi == 1 else "İki kişi") + "  (değiştir)", "kisi_degistir", null, 21)
 	var liste := Bolumler.liste()
-	var sutun := 5
+	var sutun := SUTUN
 	var kg := minf(230.0, (e.x - 100.0) / sutun - 20.0)
-	var kh := 150.0
-	var bas := Vector2(e.x * 0.5 - (kg + 20.0) * sutun * 0.5 + 10.0, 168)
+	var kh := 128.0
+	var bas := Vector2(e.x * 0.5 - (kg + 20.0) * sutun * 0.5 + 10.0, 156)
 	for i in liste.size():
-		var r := Rect2(bas + Vector2((i % sutun) * (kg + 20.0), (i / sutun) * (kh + 22.0)), Vector2(kg, kh))
+		var r := Rect2(bas + Vector2((i % sutun) * (kg + 20.0), (i / sutun) * (kh + 16.0)), Vector2(kg, kh))
 		var kilitli := i > acik_bolum
 		var secili := i == _kb_sec
 		if not kilitli:
@@ -220,15 +221,19 @@ func _secim(e: Vector2) -> void:
 		var renk := Renk.DUVAR_YAN.darkened(0.4) if kilitli else (Renk.DUVAR_UST.lightened(0.08) if ust else Renk.DUVAR_UST)
 		draw_rect(r, renk)
 		draw_rect(r, Renk.ALTIN if secili and not kilitli else Renk.MUREKKEP, false, 6.0 if secili else 3.0)
-		_yazi(r.position + Vector2(16, 50), str(i + 1), 44, Renk.MUREKKEP if not kilitli else Renk.SOLUK)
-		_yazi(r.position + Vector2(62, 40), liste[i]["ad"], 20, Renk.MUREKKEP if not kilitli else Renk.SOLUK, kg - 80)
+		_yazi(r.position + Vector2(12, 42), str(i + 1), 34, Renk.MUREKKEP if not kilitli else Renk.SOLUK)
+		# Ad karta sığana kadar küçülür.
+		var boy := 20
+		while boy > 12 and _font.get_string_size(tr(liste[i]["ad"]), HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x > kg - 64.0:
+			boy -= 1
+		_yazi(r.position + Vector2(58, 38), liste[i]["ad"], boy, Renk.MUREKKEP if not kilitli else Renk.SOLUK)
 		if kilitli:
-			_yazi(r.position + Vector2(62, 72), "Kilitli", 19, Renk.SOLUK)
+			_yazi(r.position + Vector2(58, 72), "Kilitli", 19, Renk.SOLUK)
 		else:
 			var y: int = int(yildizlar.get(str(i), 0))
 			for k in 3:
-				_yildiz(r.position + Vector2(kg * 0.5 - 46 + k * 46, 110), 17.0, k < y)
-	var mr := Rect2(bas + Vector2((MESAI_KART % sutun) * (kg + 20.0), (MESAI_KART / sutun) * (kh + 22.0)), Vector2(kg, kh))
+				_yildiz(r.position + Vector2(kg * 0.5 - 42 + k * 42, 100), 14.0, k < y)
+	var mr := Rect2(bas + Vector2((MESAI_KART % sutun) * (kg + 20.0), (MESAI_KART / sutun) * (kh + 16.0)), Vector2(kg, kh))
 	_mesai_kart(mr)
 	_dugme(Rect2(40, e.y - 80, 160, 50), "Geri", "menu", null, 22)
 	_yazi(Vector2(0, e.y - 40), "Enter: seçili bölüm      Esc: geri", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
@@ -248,10 +253,10 @@ func _mesai_kart(r: Rect2) -> void:
 	_yazi(r.position + Vector2(16, 70), "Halatla robot biç", 17, Renk.YAZI)
 	var rk: Array = mesai_rekor.get(str(oyuncu_sayisi), [])
 	if rk.size() == 2:
-		_yazi(r.position + Vector2(16, 108), "Rekor %d" % int(rk[0]), 20, Renk.ALTIN)
-		_yazi(r.position + Vector2(16, 133), "%d. dalga" % int(rk[1]), 18, Renk.SOLUK)
+		_yazi(r.position + Vector2(16, 97), "Rekor %d" % int(rk[0]), 20, Renk.ALTIN)
+		_yazi(r.position + Vector2(16, 119), "%d. dalga" % int(rk[1]), 18, Renk.SOLUK)
 	else:
-		_yazi(r.position + Vector2(16, 120), "Hep açık", 18, Renk.SOLUK)
+		_yazi(r.position + Vector2(16, 106), "Hep açık", 18, Renk.SOLUK)
 
 
 func _hud(e: Vector2) -> void:

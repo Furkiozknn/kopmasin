@@ -44,6 +44,7 @@ func _init() -> void:
 	_cukur()
 	_kasa_plaka()
 	_kol_bant_bitis()
+	_buz_lazer()
 	_bolumler()
 	_mesai()
 	print("SONUÇ: %d doğrulama geçti, %d kaldı (%d ms)" % [gecen, kalan, Time.get_ticks_msec() - t0])
@@ -164,10 +165,33 @@ func _kol_bant_bitis() -> void:
 	dogru("kontrol" in olay and d4.kontrol == 0, "kontrol noktası")
 
 
+func _buz_lazer() -> void:
+	# Buzda yanal kayma uzun sürer.
+	var kay := func(ek: Dictionary) -> float:
+		var d := _yeni(ek)
+		d.arabalar[0]["v"] = Vector2(0, 150)
+		for k in 20:
+			d.adim(1.0 / 60.0, [{}, {}])
+		return absf((d.arabalar[0]["v"] as Vector2).y)
+	var kuru: float = kay.call({})
+	var buzlu: float = kay.call({"buzlar": [[0, 0, 2000, 2000]]})
+	dogru(buzlu > kuru * 3.0, "buzda araba kayar (%.0f / %.0f)" % [buzlu, kuru])
+	# Yanan lazer halatı keser, sönükken kesmez, araba tek başına geçer.
+	var bas: Array = [[400, 600, 0.0], [300, 600, 0.0]]
+	var d1 := _yeni({"baslangic": bas, "lazerler": [[350, 400, 350, 800, 5.0, 1.0, 0.0]]})
+	d1.adim(1.0 / 60.0, [{}, {}])
+	dogru(d1.kopma_sayisi == 1 and d1.olaylar.any(func(o: Dictionary) -> bool: return o.has("lazer")), "yanan ışın halatı keser")
+	var d2 := _yeni({"baslangic": bas, "lazerler": [[350, 400, 350, 800, 1.0, 5.0, 1.5]]})
+	d2.adim(1.0 / 60.0, [{}, {}])
+	dogru(d2.kopma_sayisi == 0, "sönük ışın kesmez")
+	var s: Array = d2.lazer_durum(d2.bolum["lazerler"][0])
+	dogru(not s[0] and absf(float(s[1]) - 4.48) < 0.05, "lazer kalan süresi (%s)" % str(s))
+
+
 func _bolumler() -> void:
 	var sim: GDScript = load("res://testler/sim.gd")
 	var liste := Bolumler.liste()
-	dogru(liste.size() >= 8, "en az 8 bölüm")
+	dogru(liste.size() == 15, "15 bölüm")
 	for no in liste.size():
 		var b: Dictionary = liste[no]
 		for anahtar: String in ["ad", "ipucu", "boyut", "baslangic", "bitis", "rota", "hedef_sn"]:

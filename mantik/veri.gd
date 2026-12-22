@@ -35,3 +35,9 @@ const KOL_ITIS := 260.0
 
 # Bant
 const BANT_HIZ := 120.0
+
+# Buz: teker tutmaz, halatla dönülür
+const BUZ_TUTUS := 1.3 # yanal kaymanın sönümü (normalde 9)
+const BUZ_IVME := 0.55
+const BUZ_FREN := 0.3
+const BUZ_KASA := 0.8 # kasa buzda uzun kayar

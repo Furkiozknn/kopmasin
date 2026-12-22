@@ -57,6 +57,8 @@ func rota_girdi(d: Dunya, i: int, dt: float) -> Dictionary:
 	if p.distance_to(h) < 38.0:
 		sira += 1
 		return rota_girdi(d, i, dt)
+	if _lazer_bekle(d, p, h):
+		return {"gaz": 0.0, "don": 0.0, "fren": true}
 	if civata_topla:
 		var c := _civata_bul(d, p)
 		if c != Vector2.INF:
@@ -79,6 +81,18 @@ func rota_girdi(d: Dunya, i: int, dt: float) -> Dictionary:
 	var g := sur(a, h, gaz)
 	_takilma(g, p, dt)
 	return _savruk(g, dt)
+
+
+## Önümüzde lazer var ve ikimiz de geçemeden yanacaksa dur.
+func _lazer_bekle(d: Dunya, p: Vector2, h: Vector2) -> bool:
+	for l: Array in d.bolum.get("lazerler", []):
+		var u := Vector2(l[0], l[1])
+		var w := Vector2(l[2], l[3])
+		if Geometry2D.segment_intersects_segment(p, p + (h - p).normalized() * minf(110.0, p.distance_to(h)), u, w) != null:
+			var s: Array = d.lazer_durum(l)
+			if s[0] or float(s[1]) < 2.2:
+				return true
+	return false
 
 
 ## Savruk sürücü: direksiyon titrer, ara sıra yanlış yöne kırar.

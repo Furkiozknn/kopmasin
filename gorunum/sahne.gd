@@ -243,6 +243,8 @@ func _draw() -> void:
 	var alan := Rect2(0, 0, boy[0], boy[1])
 	draw_rect(alan.grow(3000), Renk.DIS)
 	_zemin(alan)
+	for bz: Array in b.get("buzlar", []):
+		_buz(Dunya._rect(bz))
 	for c: Array in b.get("cukurlar", []):
 		_cukur(Dunya._rect(c))
 	for k: Array in b.get("kopruler", []):
@@ -296,6 +298,8 @@ func _draw() -> void:
 		araba(self, a["p"], a["a"], i, s, koy, float(a.get("don", 0.0)))
 	for k: Dictionary in dunya.kollar:
 		_kol(k)
+	for l: Array in b.get("lazerler", []):
+		_lazer(l)
 	if yazilar_acik and not (dunya is Mesai):
 		_etiket_ciz(self)
 	for d: Dictionary in _dusen:
@@ -448,6 +452,39 @@ func _bant(r: Rect2, yon: Vector2) -> void:
 			draw_polyline(PackedVector2Array([m - u * 14.0 + dik * kol, m, m - u * 14.0 - dik * kol]), Renk.BANT_OK, 6.0)
 		k += 60.0
 	draw_rect(r, Renk.MUREKKEP, false, 3.0)
+
+
+func _buz(r: Rect2) -> void:
+	draw_rect(r, Renk.BUZ)
+	draw_rect(r, Renk.BUZ.darkened(0.18), false, 4.0)
+	# Parlak çizgiler ve ince çatlaklar (yerleri sabit).
+	for k in int(r.get_area() / 14000.0):
+		var p := r.position + Vector2(fposmod(k * 137.0, r.size.x - 70.0) + 10.0, fposmod(k * 89.0, r.size.y - 50.0) + 30.0)
+		draw_line(p, p + Vector2(44, -22), Color(Renk.BUZ_CIZGI, 0.8), 3.0)
+		draw_line(p + Vector2(16, 6), p + Vector2(42, -7), Color(Renk.BUZ_CIZGI, 0.6), 2.0)
+
+
+## Lazer: iki uçta kutu. Yanarken kalın ışın; sönükken ince kesikli çizgi, yanmadan önce hızlı kırpışır.
+func _lazer(l: Array) -> void:
+	var u := Vector2(l[0], l[1])
+	var w := Vector2(l[2], l[3])
+	var s: Array = dunya.lazer_durum(l)
+	if s[0]:
+		var ti := 1.0 + 0.2 * sin(zaman * 40.0)
+		draw_line(u, w, Color(Renk.LAZER, 0.25), 18.0 * ti)
+		draw_line(u, w, Renk.LAZER, 7.0 * ti)
+		draw_line(u, w, Color(1, 0.9, 0.88), 2.5)
+	else:
+		var yakin: bool = float(s[1]) < 0.9
+		if not yakin or fmod(zaman, 0.16) < 0.08:
+			draw_dashed_line(u, w, Color(Renk.LAZER, 0.85 if yakin else 0.35), 3.0, 12.0)
+	for q: Vector2 in [u, w]:
+		draw_rect(Rect2(q - Vector2(13, 13), Vector2(26, 26)), Renk.MUREKKEP)
+		draw_rect(Rect2(q - Vector2(9, 9), Vector2(18, 18)), Renk.IKAZ)
+		_daire(self, q, 5.0, Renk.LAZER if s[0] else Renk.MUREKKEP)
+	# Kalan süre: üst kutunun yanında dolan halka.
+	var top := float(l[4]) if s[0] else float(l[5])
+	draw_arc(u, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(float(s[1]) / top, 0.0, 1.0), 24, Renk.LAZER if s[0] else Renk.IYI, 4.0)
 
 
 func _plaka(pl: Dictionary) -> void:
