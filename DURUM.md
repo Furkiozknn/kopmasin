@@ -1,4 +1,4 @@
-# Kopmasın!: durum (22.12.2026, sürüm 0.5.1)
+# Kopmasın!: durum (22.12.2026, sürüm 0.5.2)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -117,3 +117,7 @@
 - `buzlar`: yanal tutuş 9 yerine 1,3; kasa uzun kayar. `lazerler` [x1, y1, x2, y2, yanık sn, sönük sn, faz]: yanarken halata değerse kopar, arabaya zararı yok.
 - Bot bütün bölümleri bitiriyor (365 doğrulama). Oyun kolu gerçek kolla denenmedi.
 - Kol: sol çubuk sürer; iki kişide ikinci kol, yoksa sağ çubuk. A çapa/seç, Y araba değiştir, Start duraklat, Back baştan, menüde X iki kişi.
+
+## v0.5.2 (22.12.2026)
+- Duraklatma düğmesi halat göstergesinin üstünden alındı; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
+- Dokunmatikte ayrı metin: çeviri tablosunda `DOKUNMA`. Paylaşma düğmesi tıklanarak denendi.

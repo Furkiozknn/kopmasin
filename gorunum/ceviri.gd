@@ -141,4 +141,15 @@ const TABLO := [
 	["Son vardiya", "Last shift"],
 	["Buz, ışın, kasa, boşluk ve kol. Halat sağ kalırsa siz de kalırsınız.", "Ice, beam, crate, gap and arm. If the rope survives, so do you."],
 	["Işın halatı kesti! Sönmesini bekleyin.", "The beam cut the rope! Wait until it is off."],
+	["#. dalga", "wave #"],
+]
+
+## Parmakla oynanırken: [Türkçe metin, dokunmatikte Türkçesi, dokunmatikte İngilizcesi].
+const DOKUNMA := [
+	["İki kişi (aynı klavye)", "İki kişi (iki çubuk)", "Two players (two sticks)"],
+	["1. oyuncu: W A S D      2. oyuncu: yön tuşları", "1. oyuncu: sol çubuk      2. oyuncu: sağ çubuk", "Player 1: left stick      Player 2: right stick"],
+	["Tek kişide: yön tuşları ya da WASD, Boşluk yardımcıyı durdurur, Tab araba değiştirir", "Tek kişide: çubukla sür, Çapa yardımcıyı durdurur, Araba araç değiştirir", "One player: drive with the stick, Anchor holds the helper, Switch changes trucks"],
+	["Enter: seçili bölüm      Esc: geri", "Oynamak için bölüme dokun", "Tap a level to play"],
+	["R: baştan    Esc: duraklat", "II: duraklat", "II: pause"],
+	["Boşluk: yardımcı dursun    Tab: araba değiştir    R: baştan    Esc: duraklat", "Çapa: yardımcı dursun    Araba: araç değiştir    II: duraklat", "Anchor: hold helper    Switch: change truck    II: pause"],
 ]
