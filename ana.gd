@@ -141,6 +141,10 @@ func _istek(eylem: String, veri: Variant) -> void:
 			ses.acik = not ses.acik
 			arayuz.ses_acik = ses.acik
 			_kaydet()
+		"muzik":
+			ses.muzik_acik = not ses.muzik_acik
+			arayuz.muzik_acik = ses.muzik_acik
+			_kaydet()
 		"cikis":
 			get_tree().quit()
 		"menu":
@@ -297,6 +301,7 @@ func _process(dt: float) -> void:
 				_bolum_sonu()
 	sahne.guncelle(dt)
 	ses.surekli(dunya, dt, mod == "oyun" and _bekle_t <= 0.0)
+	ses.muzik(mod == "oyun", dunya is Mesai, dt)
 
 
 func _olaylari_isle() -> void:
@@ -411,7 +416,7 @@ func _kaydet() -> void:
 		return
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"yildiz": yildizlar, "sure": sureler, "acik": acik_bolum, "ses": ses.acik, "mesai": mesai_rekor}))
+		f.store_string(JSON.stringify({"yildiz": yildizlar, "sure": sureler, "acik": acik_bolum, "ses": ses.acik, "muzik": ses.muzik_acik, "mesai": mesai_rekor}))
 
 
 func _yukle() -> void:
@@ -431,6 +436,8 @@ func _yukle() -> void:
 		mesai_rekor = d["mesai"]
 	ses.acik = bool(d.get("ses", true))
 	arayuz.ses_acik = ses.acik
+	ses.muzik_acik = bool(d.get("muzik", true))
+	arayuz.muzik_acik = ses.muzik_acik
 
 
 # ---------------------------------------------------------------- otomasyon (ekran görüntüsü, ölçüm, gerçek girdi testi)

@@ -7,6 +7,7 @@ signal istek(eylem: String, veri: Variant)
 var mod := "menu" # menu, secim, oyun, duraklat, son
 var dunya: Dunya
 var ses_acik := true
+var muzik_acik := true
 var web := false
 var oyuncu_sayisi := 1
 var aktif := 0 # tek kişide sürülen araba
@@ -190,9 +191,10 @@ func _menu(e: Vector2) -> void:
 	var y := m.y + 168
 	_dugme(Rect2(e.x * 0.5 - g * 0.5, y, g, 56), "Tek kişi", "kisi", 1, 28, true)
 	_dugme(Rect2(e.x * 0.5 - g * 0.5, y + 72, g, 56), "İki kişi (aynı klavye)", "kisi", 2, 26, true)
-	_dugme(Rect2(e.x * 0.5 - g * 0.5, y + 144, g * 0.48, 48), "Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", null, 22)
+	_dugme(Rect2(e.x * 0.5 - g * 0.5, y + 144, g * 0.48, 48), "Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", null, 20)
+	_dugme(Rect2(e.x * 0.5 + g * 0.02, y + 144, g * 0.48, 48), "Müzik: " + ("Açık" if muzik_acik else "Kapalı"), "muzik", null, 20)
 	if not web:
-		_dugme(Rect2(e.x * 0.5 + g * 0.02, y + 144, g * 0.48, 48), "Çıkış", "cikis", null, 22)
+		_dugme(Rect2(e.x * 0.5 + g * 0.54, y + 144, g * 0.3, 48), "Çıkış", "cikis", null, 20)
 	_yazi(Vector2(0, e.y - 54), "1. oyuncu: W A S D      2. oyuncu: yön tuşları", 21, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
 	_yazi(Vector2(0, e.y - 24), "Tek kişide: yön tuşları ya da WASD, Boşluk yardımcıyı durdurur, Tab araba değiştirir", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
 
@@ -322,8 +324,9 @@ func _duraklat(e: Vector2) -> void:
 	_dugme(Rect2(x, r.position.y + 90, g, 48), "Devam", "surdur", null, 24, true)
 	_dugme(Rect2(x, r.position.y + 150, g, 48), "Baştan" if dunya is Mesai else "Bölümü baştan", "tekrar", null, 22)
 	_dugme(Rect2(x, r.position.y + 210, g, 48), "Bölümler", "secim", null, 22)
-	_dugme(Rect2(x, r.position.y + 270, g * 0.48, 40), "Menü", "menu", null, 20)
-	_dugme(Rect2(x + g * 0.52, r.position.y + 270, g * 0.48, 40), "Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", null, 18)
+	_dugme(Rect2(x - 30, r.position.y + 270, 84, 40), "Menü", "menu", null, 18)
+	_dugme(Rect2(x + 62, r.position.y + 270, 114, 40), "Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", null, 15)
+	_dugme(Rect2(x + 184, r.position.y + 270, 126, 40), "Müzik: " + ("Açık" if muzik_acik else "Kapalı"), "muzik", null, 15)
 
 
 func _son_panel(e: Vector2) -> void:

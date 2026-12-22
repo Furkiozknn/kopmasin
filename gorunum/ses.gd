@@ -9,9 +9,18 @@ var _havuz: Array = []
 var _sira := 0
 var _motor: Array = []
 var _gicirti_t := 0.0
+var muzik_acik := true
+var _muzik: AudioStreamPlayer
 
 
 func _ready() -> void:
+	# müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt
+	_muzik = AudioStreamPlayer.new()
+	var ogg: AudioStreamOggVorbis = load("res://muzik/mesai.ogg")
+	ogg.loop = true
+	_muzik.stream = ogg
+	_muzik.volume_db = -50.0
+	add_child(_muzik)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -99,6 +108,18 @@ func cal(ad: String, perde: float = 1.0) -> void:
 	p.stream = _sesler[ad]
 	p.pitch_scale = perde * randf_range(0.95, 1.05)
 	p.play()
+
+
+## Müzik: bölümde kısık, Gece Mesaisi'nde yüksek.
+func muzik(calsin: bool, mesaide: bool, dt: float) -> void:
+	if not muzik_acik or not acik:
+		if _muzik.playing:
+			_muzik.stop()
+		return
+	if not _muzik.playing:
+		_muzik.play()
+	var hedef := -11.0 if calsin and mesaide else (-16.0 if calsin else -19.0)
+	_muzik.volume_db = move_toward(_muzik.volume_db, hedef, dt * (60.0 if _muzik.volume_db < -24.0 else 6.0))
 
 
 ## Her kare: motor perdesi ve sesi, halat gıcırtısı.

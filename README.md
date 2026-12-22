@@ -59,8 +59,11 @@ Gerçek iki oyuncuyla ve telefonda denenmedi.
 ## Sürüm
 
 - `v0.2.0`: Gece Mesaisi kipi (halatla robot biçme, dalgalar, rekor).
+- `v0.2.1`: müzik ve müzik ayarı.
 - `v0.1.0`: ilk sürüm. Dokuz bölüm, aynı klavyede iki kişi, yardımcılı tek kişi.
 
 ## Lisans
 
-MIT. Bkz. [LICENSE](LICENSE).
+Kod MIT. Bkz. [LICENSE](LICENSE).
+
+Müzik: "Three Red Hearts - Out of Time", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
