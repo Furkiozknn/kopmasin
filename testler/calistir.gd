@@ -429,4 +429,5 @@ func _market_kural() -> void:
 	mk.free()
 	dogru(Veri.market_eski_puan({"0": 3.0, "1": 2.0}, {"1": [900.0, 7.0]}) == 78, "eski kayıt puana çevrilir")
 	dogru(Veri.bolum_kazanc(5, 3) == [19, 33] and Veri.bolum_kazanc(5, 0) == [7, 3], "bölüm kazancı")
-	dogru(Veri.mesai_kazanc(6, 48) == [10, 16], "mesai kazancı")
+	dogru(Veri.mesai_kazanc(6, 48) == [10, 16] and Veri.mesai_kazanc(1, 1) == [1, 2], "mesai kazancı")
+	dogru(Veri.mesai_kazanc(1, 0) == [0, 0], "robot biçilmeyen mesai cıvata vermez")

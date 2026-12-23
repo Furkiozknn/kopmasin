@@ -110,8 +110,10 @@ static func bolum_kazanc(civata: int, yeni_yildiz: int) -> Array:
 	return [civata + 2 + 4 * yeni_yildiz, PUAN_BITIRME + PUAN_YILDIZ * yeni_yildiz]
 
 
-## Gece Mesaisi sonu: [cıvata, seviye puanı].
+## Gece Mesaisi sonu: [cıvata, seviye puanı]. Hiç robot biçilmeden biten mesai kazandırmaz; yoksa beklemek cıvata getirir.
 static func mesai_kazanc(dalga: int, bicilen: int) -> Array:
+	if bicilen <= 0:
+		return [0, 0]
 	return [dalga + bicilen / 10, dalga * 2 + bicilen / 10]
 
 

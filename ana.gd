@@ -513,8 +513,8 @@ func _olaylari_isle() -> void:
 				var s: int = o["suclu"]
 				var kim := Renk.ARABA_AD[s]
 				if oyuncu_sayisi == 1:
-					kim = "Sen" if s == aktif else "Yardımcı"
-				arayuz.bildir("Halat koptu! %s çekti." % kim, Renk.ARABA[s])
+					kim = "Yardımcı"
+				arayuz.bildir("Halat koptu! Sen çektin." if oyuncu_sayisi == 1 and s == aktif else "Halat koptu! %s çekti." % kim, Renk.ARABA[s])
 				if not (dunya is Mesai):
 					_sifirlandi()
 			"dustu":
@@ -878,14 +878,21 @@ func _tikla_testi() -> void:
 	sonuc.append(["mesaide W ile sürülür", (dunya.arabalar[0]["p"] as Vector2).distance_to(m0) > 40.0])
 	await _tus(KEY_R, 0.05)
 	sonuc.append(["R yeni mesai açtı", dunya is Mesai and dunya.t < 0.2])
+	if not dunya is Mesai: # kart açılmadıysa sonraki adımlar anlamsız: buraya kadarkini yazıp çık
+		for s: Array in sonuc:
+			printerr(("GECTI " if s[1] else "KALDI ") + str(s[0]))
+		get_tree().quit(1)
+		return
 	var ms: Mesai = dunya
 	for l: Dictionary in ms.lambalar:
 		l["can"] = 1
 		var rb := ms.dogur("kacak", (l["p"] as Vector2) + Vector2(0, 30))
 		rb["dogus"] = 0.0
 		rb["kemir_t"] = Mesai.KEMIRME
+	var cv0: int = market.para()
 	await _bekle(2.2)
 	sonuc.append(["lambalar sönünce mesai paneli", mod == "son" and arayuz._son.has("mesai")])
+	sonuc.append(["robot biçilmeyen mesai cıvata vermedi", ms.bicilen == 0 and int(arayuz._son["odul"]) == 0 and market.para() == cv0])
 	await _tikla(await _dugme_bul("tekrar", null))
 	sonuc.append(["Yeni mesai düğmesi", mod == "oyun" and dunya is Mesai and not dunya.bitti])
 	# Market: yeterli cıvatayla alınır, tek seferlik ürün yeni oyuna gider, kilitli ürün alınmaz.
@@ -913,12 +920,15 @@ func _tikla_testi() -> void:
 	get_tree().quit(0 if gecen == sonuc.size() else 1)
 
 
+## Arayüz en çok 0,05 sn'de bir çizilir: düğme listeye girene kadar (en çok 1 sn) beklenir.
 func _dugme_bul(eylem: String, veri: Variant) -> Vector2:
-	await get_tree().process_frame
-	await get_tree().process_frame
-	for d: Array in arayuz._dugmeler:
-		if d[1] == eylem and d[2] == veri:
-			return (d[0] as Rect2).get_center()
+	var son := Time.get_ticks_msec() + 1000
+	while Time.get_ticks_msec() < son:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for d: Array in arayuz._dugmeler:
+			if d[1] == eylem and d[2] == veri:
+				return (d[0] as Rect2).get_center()
 	return Vector2(-1, -1)
 
 

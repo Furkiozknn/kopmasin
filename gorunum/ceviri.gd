@@ -147,6 +147,7 @@ const TABLO := [
 	["YARDIMCI", "HELPER"],
 	["Çapa", "Anchor"],
 	["Araba", "Switch"],
+	["Halat koptu! Sen çektin.", "The rope snapped! You pulled too hard."],
 	["Halat koptu! {} çekti.", "The rope snapped! {} pulled too hard."],
 	["{} araba düştü!", "{} truck fell!"],
 	["Makas halatı kesti!", "The shears cut the rope!"],

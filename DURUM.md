@@ -1,4 +1,4 @@
-# Kopmasın!: durum (23.12.2026, sürüm 0.10.1)
+# Kopmasın!: durum (23.12.2026, sürüm 0.10.2)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -165,3 +165,7 @@
 - Paket adı `io.github.furkiozknn.kopmasin`. İki kişilik oyun uygulamada da var: iki çubukla dokunmatikte oynanıyor.
 - Telefon düzeltmeleri (altı oyunda ortak): geri ve ses tuşları klavye sayılmaz (`klavye()`; yoksa ekran düğmeleri kalkıyordu), kaynaklar penceresini açan dokunuş onu kapatmaz.
 - Galaxy Tab A7: menü ve oyun tam çözünürlükte 60 kare/sn; dokunmatik, geri tuşu ve ara sahne denendi. İpucu şeridi dokunmatikte üstte.
+
+## v0.10.2 (23.12.2026): karakter testinin bulgusu
+- Gece Mesaisi'nde hiç tuşa basmadan 1 cıvata ve 2 puan geliyordu: `Veri.mesai_kazanc` ulaşılan dalgayı ödüyor, ilk dalga kendiliğinden başlıyor. Artık biçilen robot 0 ise kazanç 0. En az bir robot biçen oyuncunun kazancı aynı.
+- Tek kişide "Halat koptu! Sen çekti." yerine "Sen çektin." yazar.
