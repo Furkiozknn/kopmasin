@@ -2,6 +2,19 @@ extends RefCounted
 ## Türkçe metin -> İngilizcesi. Biçim dil.gd içinde anlatılır.
 
 const TABLO := [
+	["Geç", "Skip"], ["Hikâye", "Story"],
+	["Paydos oldu. Şantiyede iki küçük çekici kaldı.", "Quitting time. Two little tow trucks are left on the site."],
+	["Turuncu ile Turkuaz. Aralarında tek bir halat var.", "Orange and Teal, joined by a single rope."],
+	["Biri boşluğa sarkarsa öteki frene basıp onu tutar.", "If one hangs over a gap, the other brakes and holds on."],
+	["Ama çok çekerseniz halat kopar. Birlikte sürün!", "But pull too hard and the rope snaps. Drive together!"],
+	["Dokuz bölüm geride. Şantiyenin bu yanı buz tutmuş.", "Nine levels behind you. This side of the site is frozen."],
+	["Kızıl ışın halatı keser. Sönmesini bekleyip birlikte geçin.", "The red beam cuts the rope. Wait it out, then cross together."],
+	["Gece olunca kaçak robotlar lambaları kemirmeye gelir.", "At night, runaway robots come to gnaw on the lamps."],
+	["Halatı gerip üstlerinden süpürün. Lambalar sönmesin!", "Pull the rope tight and sweep them away. Keep the lamps lit!"],
+	["On beşinci bayrak da geçildi. Şantiye sizin.", "That was the fifteenth flag. The site is yours."],
+	["Halat eskidi ama ikinizi hâlâ bağlıyor.", "The rope is worn, but it still ties you together."],
+	["Üçüncü lamba da söndü. Şantiye robotlara kaldı.", "The third lamp went out. The site belongs to the robots."],
+	["Ama farlarınız yanıyor. Lambaları onarıp yine başlayın!", "But your headlights still work. Fix the lamps and go again!"],
 	["Açık", "On"],
 	["Kapalı", "Off"],
 	["açık", "on"],

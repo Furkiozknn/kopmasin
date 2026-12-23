@@ -28,6 +28,8 @@ var _args: Dictionary = {}
 var _oto := false
 var dokun: CanvasLayer             # telefon tuşları
 var ortak: CanvasLayer             # dil, ses seviyesi, paylaşma
+var ara: CanvasLayer               # ara sahne bantları ve yazısı
+var sahneler
 
 
 func _ready() -> void:
@@ -61,6 +63,9 @@ func _ready() -> void:
 	ortak.alt_ekran = func() -> bool: return mod == "secim"
 	ortak.paylas = _paylas_metni
 	add_child(ortak)
+	ara = preload("res://gorunum/ara_sahne.gd").new()
+	add_child(ara)
+	sahneler = preload("res://gorunum/ara_sahneler.gd").new(self)
 	_yukle()
 	if _args.has("boyut"):
 		var b: PackedStringArray = str(_args["boyut"]).split("x")
@@ -152,10 +157,12 @@ func _istek(eylem: String, veri: Variant) -> void:
 			oyuncu_sayisi = 3 - oyuncu_sayisi
 			arayuz.oyuncu_sayisi = oyuncu_sayisi
 		"bolum":
-			if int(veri) == arayuz.MESAI_KART:
-				mesai_ac()
+			if _args.is_empty() and ara.ilk("giris"):
+				sahneler.giris(_bolum_istegi.bind(int(veri)))
 			else:
-				bolum_ac(int(veri))
+				_bolum_istegi(int(veri))
+		"hikaye":
+			sahneler.giris(Callable())
 		"ses":
 			ses.acik = not ses.acik
 			arayuz.ses_acik = ses.acik
@@ -179,7 +186,20 @@ func _istek(eylem: String, veri: Variant) -> void:
 			else:
 				bolum_ac(dunya.bolum_no)
 		"sonraki":
-			bolum_ac(dunya.bolum_no + 1)
+			_bolum_istegi(dunya.bolum_no + 1)
+
+
+## Bölümü ya da Gece Mesaisi'ni açar; buzlu yarıdan ve ilk mesaiden önce bir kez ara sahne oynar.
+func _bolum_istegi(no: int) -> void:
+	if no == arayuz.MESAI_KART:
+		if _args.is_empty() and ara.ilk("mesai"):
+			sahneler.mesai(mesai_ac)
+		else:
+			mesai_ac()
+	elif no == 9 and _args.is_empty() and ara.ilk("buz"):
+		sahneler.buz(bolum_ac.bind(no))
+	else:
+		bolum_ac(no)
 
 
 # ---------------------------------------------------------------- girdi
@@ -370,6 +390,11 @@ func _girdiler(dt: float) -> Array:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
+	if mod == "sahne":                        # dünyayı ve kamerayı sahnenin karesi yürütür
+		sahne.guncelle(dt * sahneler.hiz)
+		ses.surekli(sahne.dunya, dt, sahneler.motor)
+		ses.muzik(false, false, dt)
+		return
 	if mod in ["menu", "secim"]:
 		var g0: Dictionary = _menu_botlar[0].rota_girdi(dunya, 0, dt)
 		var g1: Dictionary = _menu_botlar[1].takip_girdi(dunya, 1, dt)
@@ -493,6 +518,8 @@ func _mesai_sonu(m: Mesai) -> void:
 	mod = "son"
 	arayuz.bolum_sonu({"mesai": true, "puan": m.puan, "rekor": eski, "yeni_rekor": m.puan > eski, "dalga": m.dalga, "t": m.t,
 		"bicilen": m.bicilen, "kombo": m.en_kombo, "kopma": m.kopma_sayisi})
+	if _args.is_empty() and ara.ilk("karanlik"):
+		sahneler.karanlik(func() -> void: arayuz._son_t = 0.0)
 
 
 func _bolum_sonu() -> void:
@@ -512,6 +539,8 @@ func _bolum_sonu() -> void:
 	arayuz.bolum_sonu({"yildiz": y, "t": dunya.t, "hedef": dunya.bolum.get("hedef_sn", 60.0), "civata": dunya.alinan_civata(),
 		"toplam": dunya.civatalar.size(), "kopma_kim": dunya.kopma_kim, "dusme": dunya.dusme_sayisi,
 		"son_bolum": no >= Bolumler.liste().size() - 1})
+	if no >= Bolumler.liste().size() - 1 and _args.is_empty() and ara.ilk("son"):
+		sahneler.son(func() -> void: arayuz._son_t = 0.0)
 
 
 # ---------------------------------------------------------------- kayıt

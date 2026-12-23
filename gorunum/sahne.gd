@@ -7,6 +7,7 @@ var zaman := 0.0
 var sabit_zoom := 0.0
 var yazilar_acik := true
 var etiketler: Array = ["1", "2"] # arabaların üstündeki küçük etiket
+var cekim := {} # ara sahne kamerası {m, gen, yuk, aci, halatsiz}; boşsa oyunun kendi kamerası
 var _font: Font
 var _parca: Array = [] # {p, v, omur, ilk, tur, renk, boy}
 var _izler: Array = [] # [p0, p1, yas]
@@ -86,6 +87,7 @@ func kur(d: Dunya) -> void:
 	_isik_kur()
 	kamera.position = _hedef()
 	kamera.zoom = Vector2.ONE * _zoom()
+	kamera.rotation = 0.0
 	_ciz_iste()
 	for e: Node2D in _etiket:
 		e.queue_redraw()
@@ -122,9 +124,16 @@ func guncelle(dt: float) -> void:
 	zaman += dt
 	if dunya == null:
 		return
-	var h := _hedef()
-	kamera.position = kamera.position.lerp(h, 1.0 - exp(-4.0 * dt))
-	kamera.zoom = kamera.zoom.lerp(Vector2.ONE * _zoom(), 1.0 - exp(-3.0 * dt))
+	kamera.ignore_rotation = cekim.is_empty()
+	if cekim.is_empty():
+		kamera.position = kamera.position.lerp(_hedef(), 1.0 - exp(-4.0 * dt))
+		kamera.zoom = kamera.zoom.lerp(Vector2.ONE * _zoom(), 1.0 - exp(-3.0 * dt))
+	else:
+		var ekran := get_viewport_rect().size
+		var z := minf(ekran.x / float(cekim["gen"]), ekran.y * 0.62 / float(cekim["yuk"]))
+		kamera.zoom = Vector2.ONE * z
+		kamera.rotation = cekim["aci"]
+		kamera.position = (cekim["m"] as Vector2) + Vector2(0, ekran.y * 0.06 / z)      # yazı özneyi örtmesin
 	_sarsinti = maxf(0.0, _sarsinti - dt * 18.0)
 	kamera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _sarsinti
 	for p: Dictionary in _parca:
@@ -191,7 +200,7 @@ func guncelle(dt: float) -> void:
 
 func _ciz_iste() -> void:
 	var gz := get_viewport_rect().size / kamera.zoom
-	_gorus = Rect2(kamera.position + kamera.offset - gz * 0.5, gz).grow(60.0)
+	_gorus = Rect2(kamera.position + kamera.offset - gz * 0.5, gz).grow(60.0 + absf(kamera.rotation) * maxf(gz.x, gz.y))
 	_alcak.queue_redraw()
 	_cisim.queue_redraw()
 	_ust.queue_redraw()
@@ -675,10 +684,10 @@ func _cisim_ciz() -> void:
 	_bitir(c)
 	if b.has("bitis"):
 		_bayrak(k, Dunya._rect(b["bitis"]))
-	var halat := true
+	var halat: bool = not cekim.get("halatsiz", false)
 	if dunya is Mesai:
 		_mesai_ciz(c, k, dunya)
-		halat = (dunya as Mesai).halatsiz_t <= 0.0
+		halat = halat and (dunya as Mesai).halatsiz_t <= 0.0
 	for i in 2:
 		var a: Dictionary = dunya.arabalar[i]
 		if a["durum"] == "yol":

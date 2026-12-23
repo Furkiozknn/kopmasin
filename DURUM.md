@@ -1,4 +1,4 @@
-# Kopmasın!: durum (22.12.2026, sürüm 0.7.0)
+# Kopmasın!: durum (23.12.2026, sürüm 0.8.0)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -67,7 +67,7 @@
   - `--tikla`
   - `--ikon=`
 - `testler/`:
-  - `calistir.gd`: 260 doğrulama.
+  - `calistir.gd`: 365 doğrulama.
   - `mesai_sim.gd [-- dikkat]`: Gece Mesaisi denge ölçümü.
   - `sim.gd`: bölümleri botla oynatır.
   - `profiller.gd`: 8 profil + 2b.
@@ -75,7 +75,7 @@
 
 ## Ölçümler
 
-- **Mantık testleri:** 260/0. Her bölüm botla bitiyor ve az hata yapıyor.
+- **Mantık testleri:** 365/0. Her bölüm botla bitiyor ve az hata yapıyor.
 - **Gerçek girdi:** `--tikla` 19/19 (menü, seçim, sürüş, Tab, Esc, R, iki kişi tuş ayrımı, bölüm sonu, Gece Mesaisi).
 - **Gece Mesaisi (bot, 4 dikkat düzeyi, 32 oyun):** 85-277 sn, 4-9. dalga.
 - **Profiller:** 243 bölüm denemesinden 242'si bitti.
@@ -128,6 +128,8 @@
 ## v0.6.0 (23.12.2026)
 - Dokulu sandıklar; şantiyenin kenarında variller, kum torbaları ve barikatlar. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 
+- **Ara sahneler (0.8):** paydosta kalan iki çekici (giriş; ilk oyunda bir kez, sonra menüde Hikâye), 10. bölümden önce buz ve kızıl ışın, ilk Gece Mesaisi, son bayrak ve sönen lambalar (birer kez). Hepsi bölüm aralarında oynar. Kod `gorunum/ara_sahneler.gd`, bant ve yazı `gorunum/ara_sahne.gd`; kamera `sahne.cekim`. Sahne kendi `Dunya`'sını kurar, bitince oyununkini geri verir. Bayraklı otomatik koşularda oynamaz.
+
 ## Görünüm mimarisi (v0.7.0)
 - Zemin, çukur, köprü, bant yatağı ve duvarlar bölüm başında bir kez kurulan iki ağdır (`sahne._sabit_kur`, `gorunum/orgu.gd`, `zemin.gdshader`). Eskiden bütün saha her karede yeniden çiziliyordu (tablette 26 ms).
 - Araç, kasa, cıvata, direk, robot `doku/parca.png` içinden çizilir; `cisim.gdshader` `parca_n.png` ile kabartma ve sabit yönlü ışık verir. Yerler `gorunum/parca.gd`.
@@ -137,3 +139,6 @@
 
 ## v0.7.0 (23.12.2026)
 - Yeni görünüm: dokulu beton ve moloz, derin çukurlar, yumuşak gölgeler, kabartmalı çekiciler ve gece mesaisinde gerçek lamba ışığı. Telefon ve tablette belirgin biçimde daha akıcı.
+
+## v0.8.0 (23.12.2026)
+- Kısa ara sahneler: paydosta kalan iki çekici, buz tutan yarı, ilk Gece Mesaisi, son bayrak ve sönen lambalar. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.

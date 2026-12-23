@@ -278,10 +278,13 @@ func _menu(e: Vector2) -> void:
 	var y := m.y + 168
 	_dugme(Rect2(e.x * 0.5 - g * 0.5, y, g, 56), "Tek kişi", "kisi", 1, 28, true)
 	_dugme(Rect2(e.x * 0.5 - g * 0.5, y + 72, g, 56), "İki kişi (aynı klavye)", "kisi", 2, 26, true)
-	_dugme(Rect2(e.x * 0.5 - g * 0.5, y + 144, g * 0.48, 48), "Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", null, 20)
-	_dugme(Rect2(e.x * 0.5 + g * 0.02, y + 144, g * 0.48, 48), "Müzik: " + ("Açık" if muzik_acik else "Kapalı"), "muzik", null, 20)
+	var alt := [["Hikâye", "hikaye", 112.0], ["Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", 163.0], ["Müzik: " + ("Açık" if muzik_acik else "Kapalı"), "muzik", 163.0]]
 	if not web:
-		_dugme(Rect2(e.x * 0.5 + g * 0.54, y + 144, g * 0.3, 48), "Çıkış", "cikis", null, 20)
+		alt.append(["Çıkış", "cikis", 102.0])
+	var x: float = (e.x - alt.reduce(func(t: float, d: Array) -> float: return t + d[2] + 13.0, -13.0)) * 0.5
+	for d: Array in alt:
+		_dugme(Rect2(x, y + 144, d[2], 48), d[0], d[1], null, 20)
+		x += d[2] + 13.0
 	_yazi(Vector2(0, e.y - 54), "1. oyuncu: W A S D      2. oyuncu: yön tuşları", 21, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
 	_yazi(Vector2(0, e.y - 24), "Tek kişide: yön tuşları ya da WASD, Boşluk yardımcıyı durdurur, Tab araba değiştirir", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
 
