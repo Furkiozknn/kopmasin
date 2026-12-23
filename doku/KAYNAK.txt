@@ -1,0 +1,3 @@
+crateWood, crateMetal, barrelRust_top, barrelRed_top, sandbagBrown, sandbagBeige_open, fenceYellow, barricadeWood (.png): Kenney
+Paket: Top-down Tanks Redux, https://kenney-assets.itch.io/top-down-tanks-redux
+Lisans: CC0 (kamu malı)

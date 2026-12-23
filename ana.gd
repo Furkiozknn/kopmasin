@@ -54,9 +54,11 @@ func _ready() -> void:
 	ortak = preload("res://gorunum/ortak.gd").new()
 	ortak.taban = 0.8
 	ortak.adres = "https://furkiozknn.github.io/kopmasin/"
+	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Kenney · Top-down Tanks Redux · kenney-assets.itch.io · CC0"]
 	ortak.menude = func() -> bool:
 		ortak.kose.y = 1.0 if mod == "duraklat" else 0.0   # duraklatınca süreyi örtmesin
 		return mod in ["menu", "secim", "duraklat"]
+	ortak.alt_ekran = func() -> bool: return mod == "secim"
 	ortak.paylas = _paylas_metni
 	add_child(ortak)
 	_yukle()

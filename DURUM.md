@@ -1,4 +1,4 @@
-# Kopmasın!: durum (22.12.2026, sürüm 0.5.3)
+# Kopmasın!: durum (22.12.2026, sürüm 0.6.0)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -124,3 +124,6 @@
 
 ## v0.5.3 (22.12.2026)
 - Tablette akıcılık: saha tek çizimde toplanıyor. Duraklatınca düğmeler süreyi örtmez. Yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
+
+## v0.6.0 (23.12.2026)
+- Dokulu sandıklar; şantiyenin kenarında variller, kum torbaları ve barikatlar. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.

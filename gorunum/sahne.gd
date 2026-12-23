@@ -16,6 +16,10 @@ var _dusen: Array = [] # {p, a, i, t}
 var _halat_yan := 1.0
 var _sarsinti := 0.0
 var _lekeler: Array = []
+var _dekor: Node2D                 # şantiye kenarındaki malzeme yığınları: arabalar oraya çıkamaz, bir kez çizilir
+## Kenney, Top-down Tanks Redux (CC0), bkz. doku/KAYNAK.txt
+const KASA_DOKU := preload("res://doku/crateWood.png")
+const DEKOR := [preload("res://doku/barrelRust_top.png"), preload("res://doku/barrelRed_top.png"), preload("res://doku/crateMetal.png"), preload("res://doku/sandbagBrown.png"), preload("res://doku/sandbagBeige_open.png"), preload("res://doku/barricadeWood.png"), preload("res://doku/crateWood.png"), preload("res://doku/fenceYellow.png")]
 var _toz_t: Array = [0.0, 0.0]
 # Gece Mesaisi: karanlık, lamba ve far ışıkları; _ust ışıktan etkilenmeyen üst çizim (göz, halka, yazı).
 const Kayit = preload("res://gorunum/kayit.gd")      # tek çizimde toplama
@@ -52,6 +56,7 @@ func kur(d: Dunya) -> void:
 	var b: Array = d.bolum["boyut"]
 	for k in 26:
 		_lekeler.append([Vector2(r.randf_range(40, b[0] - 40), r.randf_range(40, b[1] - 40)), r.randf_range(18, 60), r.randf_range(0.25, 0.6)])
+	_dekor_kur(Vector2(b[0], b[1]), r)
 	_gece_kur()
 	kamera.position = _hedef()
 	kamera.zoom = Vector2.ONE * _zoom()
@@ -579,9 +584,7 @@ func _kasa(p: Vector2, dolgu: bool) -> void:
 		return
 	_k.draw_rect(Rect2(kr.position + Vector2(5, 8), kr.size), Color(0, 0, 0, 0.25))
 	_k.draw_rect(Rect2(kr.position + Vector2(0, 6), kr.size), Renk.KASA_KOYU)
-	_k.draw_rect(kr, Renk.KASA)
-	_k.draw_rect(kr.grow(-6), Renk.KASA.darkened(0.12), false, 3.0)
-	_k.draw_line(kr.position + Vector2(6, 6), kr.end - Vector2(6, 6), Renk.KASA_KOYU, 4.0)
+	_k.draw_texture_rect(KASA_DOKU, kr, false)
 	_k.draw_rect(Rect2(kr.position, kr.size + Vector2(0, 6)), Renk.MUREKKEP, false, 3.0)
 
 
@@ -682,6 +685,32 @@ static func araba(c, p: Vector2, aci: float, i: int, s: float = 1.0, koy: float 
 
 
 # ---------------------------------------------------------------- Gece Mesaisi
+
+func _dekor_kur(boy: Vector2, r: RandomNumberGenerator) -> void:
+	if _dekor != null:
+		_dekor.queue_free()
+	_dekor = Node2D.new()
+	var parca: Array = []           # [doku, yer, açı]
+	for kenar in 4:
+		var yatay := kenar < 2
+		var uzun := boy.x if yatay else boy.y
+		var x := r.randf_range(40, 160)
+		while x < uzun - 40.0:
+			for k in r.randi_range(1, 4):
+				var dis := r.randf_range(38, 118)
+				var q := Vector2(x + k * 34.0, -dis if kenar == 0 else boy.y + dis) if yatay else Vector2(-dis if kenar == 2 else boy.x + dis, x + k * 34.0)
+				var d: Texture2D = DEKOR[r.randi() % DEKOR.size()]
+				parca.append([d, q, r.randf_range(-0.35, 0.35) + (0.0 if yatay else PI / 2.0)])
+			x += r.randf_range(190, 420)
+	_dekor.draw.connect(func() -> void:
+		for p: Array in parca:
+			var b: Vector2 = (p[0] as Texture2D).get_size() * 0.8
+			_dekor.draw_set_transform(p[1] + Vector2(4, 6), p[2])
+			_dekor.draw_texture_rect(p[0], Rect2(-b / 2.0, b), false, Color(0, 0, 0, 0.3))
+			_dekor.draw_set_transform(p[1], p[2])
+			_dekor.draw_texture_rect(p[0], Rect2(-b / 2.0, b), false, Color(0.82, 0.8, 0.8)))
+	add_child(_dekor)
+
 
 func _gece_kur() -> void:
 	for l: Sprite2D in _isiklar:
