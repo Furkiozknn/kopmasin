@@ -631,16 +631,25 @@ func _ikon_ciz() -> void:
 		n.draw_rect(c.grow_individual(10, 0, 10, 0), Renk.IKAZ)
 		n.draw_rect(c, Renk.CUKUR)
 		n.draw_rect(Rect2(c.position, Vector2(16, c.size.y)), Renk.CUKUR_KENAR)
-		var a := o + Vector2(-150, 60)
-		var b := o + Vector2(40, -40)
+		var a := o + Vector2(-140, 74)
+		var b := o + Vector2(96, -62)
 		var nokta := PackedVector2Array([a, b])
 		n.draw_polyline(nokta, Renk.MUREKKEP, 22.0)
 		n.draw_polyline(nokta, Renk.GERGIN.lerp(Renk.HALAT, 0.4), 14.0)
-		var sahne_s: GDScript = preload("res://gorunum/sahne.gd")
-		sahne_s.araba(n, a, (a - b).angle(), 0, 3.2, 0.0, 0.0)
-		sahne_s.araba(n, b + Vector2(0, 0), (a - b).angle() + PI, 1, 3.0, 0.25, 0.0)
-		n.draw_set_transform(Vector2.ZERO)
 		n.draw_rect(Rect2(o - Vector2(256, 256), Vector2(512, 512)), Renk.MUREKKEP, false, 10.0)
+	)
+	var ar := Node2D.new()                      # çekiciler kabartmalı cisim gölgelendiricisiyle
+	ar.material = arayuz._arac.material
+	ar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ust.add_child(ar)
+	ar.draw.connect(func() -> void:
+		var a := merkez + Vector2(-140, 74)
+		var b := merkez + Vector2(96, -62)
+		var sahne_s: GDScript = preload("res://gorunum/sahne.gd")
+		for p: Vector2 in [a, b]:
+			sahne_s.parca(ar, "g_araba", p + Vector2(14, 20), (a - b).angle(), Vector2.ONE * 4.1, Color(0, 0, 0, 0.5))
+		sahne_s.araba(ar, a, (a - b).angle(), 0, 4.0, 0.0, 0.0)
+		sahne_s.araba(ar, b, (a - b).angle() + PI, 1, 4.0, 0.0, 0.0)
 	)
 	n.queue_redraw()
 	await _bekle(0.6)

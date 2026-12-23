@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Kopmasın!"
-config/version="0.6.0"
+config/version="0.7.0"
 config/description="İki küçük çekici, bir halat. Aynı klavyede iki kişi ya da tek başına; halat koparsa baştan."
 run/main_scene="res://ana.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

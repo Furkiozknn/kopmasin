@@ -57,3 +57,4 @@ const GECE_KOYU := Color(0.27, 0.28, 0.46) # lambalar sönerken
 const LAMBA_ISIK := Color(1.0, 0.86, 0.55)
 const ROBOT := {"kacak": Color(0.62, 0.5, 0.86), "kova": Color(0.55, 0.62, 0.72), "makas": Color(0.93, 0.42, 0.5)}
 const ROBOT_GOZ := Color(1.0, 0.32, 0.25)
+const TOPRAK := Color(0.40, 0.33, 0.28) # alan dışı moloz

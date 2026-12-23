@@ -1,4 +1,4 @@
-# Kopmasın!: durum (22.12.2026, sürüm 0.6.0)
+# Kopmasın!: durum (22.12.2026, sürüm 0.7.0)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -127,3 +127,13 @@
 
 ## v0.6.0 (23.12.2026)
 - Dokulu sandıklar; şantiyenin kenarında variller, kum torbaları ve barikatlar. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
+
+## Görünüm mimarisi (v0.7.0)
+- Zemin, çukur, köprü, bant yatağı ve duvarlar bölüm başında bir kez kurulan iki ağdır (`sahne._sabit_kur`, `gorunum/orgu.gd`, `zemin.gdshader`). Eskiden bütün saha her karede yeniden çiziliyordu (tablette 26 ms).
+- Araç, kasa, cıvata, direk, robot `doku/parca.png` içinden çizilir; `cisim.gdshader` `parca_n.png` ile kabartma ve sabit yönlü ışık verir. Yerler `gorunum/parca.gd`.
+- Gece Mesaisi ışığı `isik.gdshaderinc`: üç lamba ve iki far. Gölgeler en yakın lambadan uzağa düşer.
+- Gösterge yalnız içeriği değişince çizilir (`arayuz._yenile`); halat çubuğu ayrı düğümde.
+- Tablet (Galaxy Tab A7): bölümler 25'ten 55'e, Gece Mesaisi 17'den 45 kare/sn'ye.
+
+## v0.7.0 (23.12.2026)
+- Yeni görünüm: dokulu beton ve moloz, derin çukurlar, yumuşak gölgeler, kabartmalı çekiciler ve gece mesaisinde gerçek lamba ışığı. Telefon ve tablette belirgin biçimde daha akıcı.

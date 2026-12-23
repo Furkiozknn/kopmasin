@@ -63,6 +63,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 
 ## Sürüm
 
+- `v0.7.0`: yeni görünüm: dokulu beton ve moloz, derin çukurlar, yumuşak gölgeler, kabartmalı çekiciler ve gece mesaisinde gerçek lamba ışığı. Telefon ve tablette belirgin biçimde daha akıcı.
 - `v0.6.0`: dokulu sandıklar; şantiyenin kenarında variller, kum torbaları ve barikatlar. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.5.3`: tablette akıcılık: saha tek çizimde toplanıyor. Duraklatınca düğmeler süreyi örtmez. Yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
 - `v0.5.2`: duraklatma düğmesi halat göstergesinin üstünden alındı; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
@@ -80,4 +81,4 @@ Kod MIT. Bkz. [LICENSE](LICENSE).
 
 Müzik: "Three Red Hearts - Out of Time", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
 
-Sandık ve şantiye malzemeleri: Kenney, [Top-down Tanks Redux](https://kenney-assets.itch.io/top-down-tanks-redux), CC0. Ayrıntı: `doku/KAYNAK.txt`.
+Şantiye kenarındaki malzemeler: Kenney, [Top-down Tanks Redux](https://kenney-assets.itch.io/top-down-tanks-redux), CC0. Ayrıntı: `doku/KAYNAK.txt`.

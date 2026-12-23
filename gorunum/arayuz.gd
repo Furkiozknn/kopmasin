@@ -23,6 +23,11 @@ var _son_t := 0.0
 var _font: Font
 var _perde := 0.0
 var _gosterilen_gerilim := 0.0
+static var _kutular := {}
+var _cubuk := Node2D.new() # halat gerilimi
+var _imza: Array = []
+var _cizim_t := 0.0
+var _arac := Node2D.new() # menüdeki iki çekici: kabartmalı cisim gölgelendiricisiyle
 var _kb_sec := 0 # klavyeyle seçili kart
 var mesai_rekor: Dictionary = {} # "1"/"2" kişi -> [puan, dalga]
 const SUTUN := 6
@@ -33,6 +38,16 @@ func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://gorunum/cisim.gdshader")
+	m.set_shader_parameter("yonler", preload("res://gorunum/parca.gd").YONLER)
+	_arac.material = m
+	_arac.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_arac.draw.connect(_arac_ciz)
+	add_child(_arac)
+	_cubuk.show_behind_parent = true
+	_cubuk.draw.connect(_cubuk_ciz)
+	add_child(_cubuk)
 
 
 func _process(dt: float) -> void:
@@ -44,7 +59,43 @@ func _process(dt: float) -> void:
 	_bildirim = _bildirim.filter(func(b: Dictionary) -> bool: return b["omur"] > 0.0)
 	if dunya != null:
 		_gosterilen_gerilim = lerpf(_gosterilen_gerilim, dunya.gerilim, 1.0 - exp(-14.0 * dt))
-	queue_redraw()
+	_yenile(dt)
+	_arac.visible = mod == "menu"
+	if _arac.visible:
+		_arac.queue_redraw()
+
+
+func _ustunde() -> int:
+	for i in _dugmeler.size():
+		if (_dugmeler[i][0] as Rect2).has_point(_fare):
+			return i
+	return -1
+
+
+## Oyunda gösterge yalnız içeriği değişince çizilir (yazılar web'de pahalı); halat çubuğu ayrı düğümde her kare.
+func _yenile(dt: float) -> void:
+	_cubuk.visible = mod in ["oyun", "duraklat", "son"] and dunya != null
+	if _cubuk.visible:
+		_cubuk.queue_redraw()
+	if mod == "son" or _perde > 0.0 or dunya == null:
+		_imza = []
+		queue_redraw()
+		return
+	_cizim_t -= dt
+	if _cizim_t > 0.0:
+		return
+	_cizim_t = 0.05
+	var im := [size, mod, dunya.bolum_no, sure_yazi(dunya.t) if mod in ["oyun", "duraklat"] else "", dunya.alinan_civata() if mod == "oyun" else 0, oyuncu_sayisi, TranslationServer.get_locale(), int(clampf((9.0 - dunya.t) * 0.8, 0.0, 1.0) * 10.0)]
+	if dunya is Mesai:
+		var m: Mesai = dunya
+		im.append_array([m.puan, m.kombo, m.dalga, m.kalan_robot()])
+	if mod != "oyun":
+		im.append_array([_ustunde(), ses_acik, muzik_acik, _kb_sec, acik_bolum, yildizlar.hash(), mesai_rekor.hash(), web])
+	for b: Dictionary in _bildirim:
+		im.append_array([b["metin"], int(minf(float(b["omur"]), 0.5) * 20.0)])
+	if im != _imza:
+		_imza = im
+		queue_redraw()
 
 
 func bildir(metin: String, renk: Color = Renk.YAZI, omur: float = 2.6) -> void:
@@ -99,12 +150,11 @@ func _dugme(r: Rect2, metin: String, eylem: String, veri: Variant = null, boy: i
 	_dugmeler.append([r, eylem, veri])
 	var ust := r.has_point(_fare)
 	var taban := Renk.ALTIN if vurgu else Renk.DUVAR_UST
-	var kalk := -3.0 if ust else 0.0
-	draw_rect(Rect2(r.position + Vector2(5, 7), r.size), Color(0, 0, 0, 0.35))
-	draw_rect(Rect2(r.position + Vector2(0, 6), r.size), taban.darkened(0.35))
+	var kalk := -2.0 if ust else 0.0
 	var rr := Rect2(r.position + Vector2(0, kalk), r.size)
-	draw_rect(rr, taban.lightened(0.1) if ust else taban)
-	draw_rect(Rect2(r.position + Vector2(0, kalk), r.size + Vector2(0, 6 - kalk)), Renk.MUREKKEP, false, 3.0)
+	_kutu(Rect2(rr.position, r.size + Vector2(0, 6 - kalk)).grow(2.5), Renk.MUREKKEP, Color(0, 0, 0, 0), 0, 12, 9)
+	_kutu(Rect2(rr.position + Vector2(0, 10), r.size + Vector2(0, -4 - kalk)), taban.darkened(0.38), Color(0, 0, 0, 0), 0, 10)
+	_kutu(rr, taban.lightened(0.12) if ust else taban, taban.lightened(0.42), 2, 10)
 	_yazi(rr.position + Vector2(0, rr.size.y * 0.5 + boy * 0.36), metin, boy, Renk.MUREKKEP, rr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -115,11 +165,28 @@ func _yazi(p: Vector2, metin: String, boy: int, renk: Color, gen: float = -1.0, 
 	draw_string(_font, p, metin, hiza, gen, boy, renk)
 
 
+## Yuvarlak köşeli kutu; aynı biçim bir kez kurulur.
+func _kutu(r: Rect2, renk: Color, kenar := Color(0, 0, 0, 0), kal := 0, yc := 8, golge := 0, c: CanvasItem = self) -> void:
+	var ad := [renk, kenar, kal, yc, golge]
+	if not _kutular.has(ad):
+		var k := StyleBoxFlat.new()
+		k.bg_color = renk
+		k.border_color = kenar
+		k.set_border_width_all(kal)
+		k.set_corner_radius_all(yc)
+		k.corner_detail = 5
+		if golge > 0:
+			k.shadow_color = Color(0, 0, 0, 0.4)
+			k.shadow_size = golge
+			k.shadow_offset = Vector2(0, golge * 0.5)
+		if _kutular.size() > 90:
+			_kutular.clear()
+		_kutular[ad] = k
+	c.draw_style_box(_kutular[ad], r)
+
+
 func _panel(r: Rect2) -> void:
-	draw_rect(Rect2(r.position + Vector2(7, 9), r.size), Color(0, 0, 0, 0.35))
-	draw_rect(r, Renk.PANEL)
-	draw_rect(r, Renk.MUREKKEP, false, 4.0)
-	draw_rect(r.grow(-6), Color(Renk.PANEL_KENAR, 0.7), false, 2.0)
+	_kutu(r, Renk.PANEL, Color(Renk.PANEL_KENAR, 0.8), 3, 16, 16)
 
 
 func _yildiz(m: Vector2, r: float, dolu: bool, olcek: float = 1.0) -> void:
@@ -175,24 +242,37 @@ func _baslik(m: Vector2, boy: int) -> void:
 	draw_string(_font, p, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, Renk.ALTIN)
 
 
+## Başlığın altında halatla bağlı iki çekici.
+func _arac_ciz() -> void:
+	var m := Vector2(size.x * 0.5, size.y * 0.28)
+	var a := m + Vector2(-160, 64)
+	var b := m + Vector2(160, 64)
+	var nokta := PackedVector2Array()
+	for k in 25:
+		var t := float(k) / 24.0
+		nokta.append(a.lerp(b, t) + Vector2(0, sin(t * PI) * (14.0 + sin(zaman * 2.0) * 6.0)))
+	var sahne_s: GDScript = preload("res://gorunum/sahne.gd")
+	for p: Vector2 in [a, b]:
+		sahne_s.parca(_arac, "g_araba", p + Vector2(8, 12), 0.0, Vector2.ONE * 1.9, Color(0, 0, 0, 0.5))
+	_arac.draw_set_transform(Vector2.ZERO)
+	var kc := Kayit.new()
+	kc.draw_polyline(Transform2D(0.0, Vector2(6, 10)) * nokta, Color(0, 0, 0, 0.3), 11.0)
+	kc.draw_polyline(nokta, Renk.MUREKKEP, 14.0)
+	kc.draw_polyline(nokta, Renk.HALAT_KOYU, 9.5)
+	kc.draw_polyline(Transform2D(0.0, Vector2(-1, -1.6)) * nokta, Renk.HALAT.lightened(0.15), 5.0)
+	for k in range(4, 46):
+		var u := k / 50.0 * 24.0
+		var p := nokta[int(u)].lerp(nokta[int(u) + 1], u - int(u))
+		kc.draw_line(p + Vector2(-3, -4.4), p + Vector2(3, 4.4), Renk.HALAT_KOYU.darkened(0.45), 1.8)
+	kc.bas(_arac)
+	sahne_s.araba(_arac, a, PI, 0, 1.9, 0.0, sin(zaman * 3.0))
+	sahne_s.araba(_arac, b, 0.0, 1, 1.9, 0.0, -sin(zaman * 3.0))
+
+
 func _menu(e: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, e), Color(Renk.MUREKKEP, 0.35))
 	var m := Vector2(e.x * 0.5, e.y * 0.28)
 	_baslik(m, 104)
-	# Başlığın altında halatla bağlı iki çekici.
-	var a := m + Vector2(-150, 62)
-	var b := m + Vector2(150, 62)
-	var nokta := PackedVector2Array()
-	for k in 17:
-		var t := float(k) / 16.0
-		nokta.append(a.lerp(b, t) + Vector2(0, sin(t * PI) * (14.0 + sin(zaman * 2.0) * 6.0)))
-	var kc := Kayit.new()
-	kc.draw_polyline(nokta, Renk.MUREKKEP, 9.0)
-	kc.draw_polyline(nokta, Renk.HALAT, 5.0)
-	var sahne_s: GDScript = preload("res://gorunum/sahne.gd")
-	sahne_s.araba(kc, a, PI, 0, 1.6, 0.0, sin(zaman * 3.0))
-	sahne_s.araba(kc, b, 0.0, 1, 1.6, 0.0, -sin(zaman * 3.0))
-	kc.bas(self)
 	_yazi(Vector2(0, m.y + 128), "İki küçük çekici, bir halat. Halat koparsa baştan.", 24, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	var g := 340.0
 	var y := m.y + 168
@@ -222,10 +302,9 @@ func _secim(e: Vector2) -> void:
 		if not kilitli:
 			_dugmeler.append([r, "bolum", i])
 		var ust := r.has_point(_fare) and not kilitli
-		draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.35))
 		var renk := Renk.DUVAR_YAN.darkened(0.4) if kilitli else (Renk.DUVAR_UST.lightened(0.08) if ust else Renk.DUVAR_UST)
-		draw_rect(r, renk)
-		draw_rect(r, Renk.ALTIN if secili and not kilitli else Renk.MUREKKEP, false, 6.0 if secili else 3.0)
+		_kutu(r.grow(3), Renk.ALTIN if secili and not kilitli else Renk.MUREKKEP, Color(0, 0, 0, 0), 0, 13, 9)
+		_kutu(r, renk, renk.lightened(0.3), 2, 10)
 		_yazi(r.position + Vector2(12, 42), str(i + 1), 34, Renk.MUREKKEP if not kilitli else Renk.SOLUK)
 		# Ad karta sığana kadar küçülür.
 		var boy := 20
@@ -247,13 +326,12 @@ func _secim(e: Vector2) -> void:
 func _mesai_kart(r: Rect2) -> void:
 	_dugmeler.append([r, "bolum", MESAI_KART])
 	var secili := _kb_sec == MESAI_KART
-	draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.35))
-	draw_rect(r, Color(0.2, 0.2, 0.34).lightened(0.08 if r.has_point(_fare) else 0.0))
+	_kutu(r.grow(3), Renk.ALTIN if secili else Renk.MUREKKEP, Color(0, 0, 0, 0), 0, 13, 9)
+	_kutu(r, Color(0.2, 0.2, 0.34).lightened(0.08 if r.has_point(_fare) else 0.0), Color(0.42, 0.42, 0.62), 2, 10)
 	var l := r.position + r.size - Vector2(36, 38)
-	for k in 3:
-		draw_circle(l, 32.0 - k * 8.0, Color(Renk.LAMBA_ISIK, 0.12))
+	for k in 8:
+		draw_circle(l, 34.0 - k * 3.6, Color(Renk.LAMBA_ISIK, 0.055))
 	draw_circle(l, 9.0, Renk.LAMBA_ISIK)
-	draw_rect(r, Renk.ALTIN if secili else Renk.MUREKKEP, false, 6.0 if secili else 3.0)
 	_yazi(r.position + Vector2(16, 42), "Gece Mesaisi", 23, Renk.LAMBA_ISIK)
 	_yazi(r.position + Vector2(16, 70), "Halatla robot biç", 17, Renk.YAZI)
 	var rk: Array = mesai_rekor.get(str(oyuncu_sayisi), [])
@@ -262,6 +340,24 @@ func _mesai_kart(r: Rect2) -> void:
 		_yazi(r.position + Vector2(16, 119), "%d. dalga" % int(rk[1]), 18, Renk.SOLUK)
 	else:
 		_yazi(r.position + Vector2(16, 106), "Hep açık", 18, Renk.SOLUK)
+
+
+## Orta üst: halat gerilimi.
+func _cubuk_ciz() -> void:
+	var yok := Color(0, 0, 0, 0)
+	var g := _gosterilen_gerilim
+	var bar := Rect2(size.x * 0.5 - 160, 18, 320, 26)
+	_kutu(bar.grow(1), Color(0.10, 0.09, 0.12, 0.94), Color(1, 1, 1, 0.22), 2, 13, 7, _cubuk)
+	var gk := snappedf(g, 0.05) # renk basamaklı: kutu biçimleri yeniden kullanılsın
+	var renk := Renk.IYI.lerp(Renk.ALTIN, clampf(gk * 2.0, 0.0, 1.0)).lerp(Renk.KOTU, clampf(gk * 2.0 - 1.0, 0.0, 1.0))
+	if g > 0.7 and fmod(zaman, 0.2) < 0.1:
+		renk = Renk.YAZI
+	if g > 0.02:
+		var dolu := Rect2(bar.position + Vector2(4, 4), Vector2(maxf(18.0, (bar.size.x - 8) * clampf(g, 0.0, 1.0)), bar.size.y - 8))
+		_kutu(dolu, renk, yok, 0, 9, 0, _cubuk)
+		_kutu(Rect2(dolu.position + Vector2(6, 3), Vector2(maxf(6.0, dolu.size.x - 12), 4)), Color(1, 1, 1, 0.32), yok, 0, 2, 0, _cubuk)
+	for k in 3: # çeyrek çizgileri
+		_cubuk.draw_rect(Rect2(bar.position.x + bar.size.x * (k + 1) / 4.0 - 1, bar.position.y + 5, 2, bar.size.y - 10), Color(0, 0, 0, 0.35))
 
 
 func _hud(e: Vector2) -> void:
@@ -274,16 +370,7 @@ func _hud(e: Vector2) -> void:
 	if mesai != null and mesai.dalga > 0:
 		_yazi(Vector2(150, 40), "Kalan robot %d" % mesai.kalan_robot(), 20, Renk.SOLUK, -1, HORIZONTAL_ALIGNMENT_LEFT, 6)
 	_yazi(Vector2(22, 40), ad, 26, Renk.YAZI, -1, HORIZONTAL_ALIGNMENT_LEFT, 7)
-	# Orta üst: halat gerilimi.
-	var g := _gosterilen_gerilim
 	var bar := Rect2(e.x * 0.5 - 160, 18, 320, 26)
-	draw_rect(Rect2(bar.position + Vector2(4, 5), bar.size), Color(0, 0, 0, 0.3))
-	draw_rect(bar, Renk.MUREKKEP)
-	var renk := Renk.IYI.lerp(Renk.ALTIN, clampf(g * 2.0, 0.0, 1.0)).lerp(Renk.KOTU, clampf(g * 2.0 - 1.0, 0.0, 1.0))
-	if g > 0.7 and fmod(zaman, 0.2) < 0.1:
-		renk = Renk.YAZI
-	draw_rect(Rect2(bar.position + Vector2(4, 4), Vector2((bar.size.x - 8) * clampf(g, 0.0, 1.0), bar.size.y - 8)), renk)
-	draw_rect(bar, Renk.MUREKKEP, false, 3.0)
 	_yazi(Vector2(bar.position.x, bar.end.y + 22), "HALAT", 18, Renk.YAZI, bar.size.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
 	if mesai != null:
 		_mesai_puan(e, mesai)
@@ -300,14 +387,14 @@ func _hud(e: Vector2) -> void:
 		var al2 := clampf((9.0 - dunya.t) * 0.8, 0.0, 1.0)
 		var ip: String = b.get("ipucu", "")
 		var r := Rect2(e.x * 0.5 - 430, e.y - 92, 860, 52)
-		draw_rect(r, Color(Renk.PANEL, 0.85 * al2))
-		draw_rect(r, Color(Renk.PANEL_KENAR, al2), false, 2.0)
+		var ak := snappedf(al2, 0.1)
+		_kutu(r, Color(Renk.PANEL, 0.88 * ak), Color(Renk.PANEL_KENAR, ak), 2, 14)
 		_yazi(Vector2(r.position.x, r.position.y + 34), ip, 22, Color(Renk.YAZI, al2), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	# Alt satır: tuşlar.
 	var tus := "R: baştan    Esc: duraklat"
 	if oyuncu_sayisi == 1:
 		tus = "Boşluk: yardımcı dursun    Tab: araba değiştir    " + tus
-	_yazi(Vector2(0, e.y - 14), tus, 17, Color(Renk.YAZI, 0.75), e.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_yazi(Vector2(0, e.y - 14), tus, 17, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 7)
 
 
 func _sure_civata(e: Vector2, b: Dictionary) -> void:
