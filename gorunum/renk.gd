@@ -11,6 +11,8 @@ const LEKE := Color(0.55, 0.52, 0.47)
 
 const DUVAR_UST := Color(0.86, 0.82, 0.74)
 const DUVAR_YAN := Color(0.6, 0.56, 0.5)
+const BARIYER := Color(0.41, 0.48, 0.61) # sahadaki duvar: beton zeminden ayrı, soğuk çelik mavisi
+const BARIYER_YAN := Color(0.29, 0.34, 0.45)
 const IKAZ := Color(0.96, 0.75, 0.16)
 
 const CUKUR := Color(0.1, 0.09, 0.13)

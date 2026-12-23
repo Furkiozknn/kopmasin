@@ -199,6 +199,10 @@ const TABLO := [
 	["puan", "points"],
 	["Yeni mesai (Enter)", "New shift (Enter)"],
 	["Kontrol noktası", "Checkpoint"],
+	["W: gaz    A D: direksiyon    S: geri", "W: gas    A D: steer    S: reverse"],
+	["1. oyuncu: W gaz, A D direksiyon, S geri    2. oyuncu: yön tuşları", "Player 1: W gas, A D steer, S reverse    Player 2: arrow keys"],
+	["Duvar! A ya da D ile dön, S ile geri git.", "Wall! Turn with A or D, back up with S."],
+	["Duvar! Sağ ve sol okla dön, aşağı okla geri git.", "Wall! Turn with the left and right arrows, back up with the down arrow."],
 	["Kasa geri geldi", "Crate is back"],
 	["Tık!", "Click!"],
 	["Köprü oldu!", "It's a bridge!"],
@@ -253,6 +257,10 @@ const TABLO := [
 
 ## Parmakla oynanırken: [Türkçe metin, dokunmatikte Türkçesi, dokunmatikte İngilizcesi].
 const DOKUNMA := [
+	["W: gaz    A D: direksiyon    S: geri", "Çubuğu gitmek istediğin yöne it", "Push the stick where you want to go"],
+	["1. oyuncu: W gaz, A D direksiyon, S geri    2. oyuncu: yön tuşları", "Her oyuncu kendi çubuğunu gitmek istediği yöne iter", "Each player pushes their own stick where they want to go"],
+	["Duvar! A ya da D ile dön, S ile geri git.", "Duvar! Çubuğu başka yöne çevir.", "Wall! Point the stick another way."],
+	["Duvar! Sağ ve sol okla dön, aşağı okla geri git.", "Duvar! Çubuğu başka yöne çevir.", "Wall! Point the stick another way."],
 	["İki kişi (aynı klavye)", "İki kişi (iki çubuk)", "Two players (two sticks)"],
 	["1. oyuncu: W A S D      2. oyuncu: yön tuşları", "1. oyuncu: sol çubuk      2. oyuncu: sağ çubuk", "Player 1: left stick      Player 2: right stick"],
 	["Tek kişide: yön tuşları ya da WASD, Boşluk yardımcıyı durdurur, Tab araba değiştirir", "Tek kişide: çubukla sür, Çapa yardımcıyı durdurur, Araba araç değiştirir", "One player: drive with the stick, Anchor holds the helper, Switch changes trucks"],

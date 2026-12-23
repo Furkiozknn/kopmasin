@@ -67,6 +67,13 @@ func _surus() -> void:
 	olay = _sur(d2, 2.0, {"gaz": 1.0}, {"gaz": 1.0})
 	dogru((d2.arabalar[0]["p"] as Vector2).x <= 600.0 - Veri.ARABA_R + 1.0, "duvar geçilmez")
 	dogru("carpti" in olay, "çarpma olayı")
+	# Burnu duvarda: gazsız direksiyon döndürmez, gazla direksiyon yerinde döndürür ve araç kurtulur.
+	var d3 := _yeni({"baslangic": [[600.0 - Veri.ARABA_R, 600, 0.0], [500, 600, 0.0]], "duvarlar": [[600, 0, 40, 1200]]})
+	dogru(d3.onu_kapali(d3.arabalar[0]) and not d3.onu_kapali(d3.arabalar[1]), "burnu duvardaki araç bilinir")
+	_sur(d3, 0.5, {"don": 1.0}, {})
+	dogru(absf(float(d3.arabalar[0]["a"])) < 0.01, "gazsız direksiyon döndürmez")
+	_sur(d3, 1.5, {"gaz": 1.0, "don": 1.0}, {})
+	dogru(float(d3.arabalar[0]["a"]) > 1.2 and (d3.arabalar[0]["p"] as Vector2).y > 640.0, "duvara dayanan araç dönüp kurtulur (%.1f, %.0f)" % [d3.arabalar[0]["a"], d3.arabalar[0]["p"].y])
 
 
 func _halat() -> void:

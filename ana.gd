@@ -18,6 +18,7 @@ var _oto_botlar: Array = []
 var _tuslar: Dictionary = {}
 var _kol_basili: Dictionary = {} # basılı kol düğmesi -> klavye tuşu
 var _bekle_t := 0.0 # kopma/düşme sonrası kısa duraklama
+var _dayanma := [0.0, 0.0] # araç kaç saniyedir duvara gaz veriyor; eksiyken ipucu yinelenmez
 var _kamera_t := -1.0
 var _son_t := -1.0 # bitişten sonra panel gecikmesi
 var yildizlar: Dictionary = {}
@@ -455,6 +456,19 @@ func _girdiler(dt: float) -> Array:
 	return [ben, o] if aktif == 0 else [o, ben]
 
 
+## Duvara gaz veren oyuncuya nasıl çıkacağını söyler.
+func _dayandi(dt: float, g: Array) -> void:
+	for i in 2:
+		if oyuncu_sayisi == 1 and i != aktif:
+			continue
+		var a: Dictionary = dunya.arabalar[i]
+		var takili: bool = a["durum"] == "yol" and float(g[i]["gaz"]) > 0.0 and (a["v"] as Vector2).length() < 30.0 and dunya.onu_kapali(a)
+		_dayanma[i] = float(_dayanma[i]) + dt if takili or _dayanma[i] < 0.0 else 0.0
+		if _dayanma[i] > 0.8:
+			_dayanma[i] = -8.0
+			arayuz.bildir("Duvar! A ya da D ile dön, S ile geri git." if i == 0 or oyuncu_sayisi == 1 else "Duvar! Sağ ve sol okla dön, aşağı okla geri git.", Renk.ALTIN, 3.0)
+
+
 # ---------------------------------------------------------------- döngü
 
 func _process(dt: float) -> void:
@@ -485,6 +499,7 @@ func _process(dt: float) -> void:
 				g = [_oto_botlar[0].rota_girdi(dunya, 0, dt), _oto_botlar[1].takip_girdi(dunya, 1, dt)]
 			else:
 				g = _girdiler(dt)
+				_dayandi(dt, g)
 			dunya.adim(dt, g)
 			_olaylari_isle()
 		if _kamera_t >= 0.0:
@@ -496,6 +511,7 @@ func _process(dt: float) -> void:
 			if _son_t < 0.0:
 				_bolum_sonu()
 	sahne.guncelle(dt)
+	arayuz.bitis_yon = sahne.bitis_yonu() if mod == "oyun" else Vector2.ZERO
 	ses.surekli(dunya, dt, mod == "oyun" and _bekle_t <= 0.0)
 	ses.muzik(mod == "oyun", dunya is Mesai, dt)
 
@@ -851,6 +867,16 @@ func _tikla_testi() -> void:
 	sonuc.append(["Devam düğmesi sürdürdü", mod == "oyun"])
 	await _tus(KEY_R, 0.05)
 	sonuc.append(["R bölümü baştan açtı", dunya.t < 0.2])
+	await _bekle(0.1)
+	sonuc.append(["bitiş ekranın dışında, ok sağı gösterdi", arayuz._ok.visible and arayuz.bitis_yon.x > 0.0])
+	# Burnu duvarda: gaz ipucunu çıkarır, gazla direksiyon aracı kurtarır.
+	dunya.arabalar[0]["p"] = Vector2(640.0 - Veri.ARABA_R, 300)
+	dunya.arabalar[1]["p"] = Vector2(530, 300)
+	await _tus(KEY_W, 1.1)
+	sonuc.append(["duvarda nasıl çıkılacağı yazdı", arayuz._bildirim.any(func(n: Dictionary) -> bool: return str(n["metin"]).begins_with("Duvar!"))])
+	var w0: Vector2 = dunya.arabalar[0]["p"]
+	await _tus_iki(KEY_W, KEY_D, 1.4)
+	sonuc.append(["duvara dayanan araç dönüp kurtuldu", (dunya.arabalar[0]["p"] as Vector2).distance_to(w0) > 40.0])
 	# İki kişi: arabalar ayrı tuşlarla.
 	_istek("menu", null)
 	await _tikla(await _dugme_bul("kisi", 2))
@@ -864,7 +890,11 @@ func _tikla_testi() -> void:
 	var bit := Dunya._rect(dunya.bolum["bitis"]).get_center()
 	dunya.arabalar[0]["p"] = bit
 	dunya.arabalar[1]["p"] = bit + Vector2(-40, 0)
-	await _bekle(1.6)
+	await _bekle(0.05)
+	sahne.ani_kamera()
+	await _bekle(0.1)
+	sonuc.append(["bitiş görününce ok kalktı", not arayuz._ok.visible])
+	await _bekle(1.5)
 	sonuc.append(["bitişte bölüm sonu paneli", mod == "son"])
 	await _tikla(await _dugme_bul("sonraki", null))
 	sonuc.append(["Sonraki düğmesi 2. bölümü açtı", mod == "oyun" and dunya.bolum_no == 1])

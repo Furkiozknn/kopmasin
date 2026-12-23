@@ -34,6 +34,8 @@ var mesai_rekor: Dictionary = {} # "1"/"2" kişi -> [puan, dalga]
 var gorunus := {} # marketten takılanlar (menüdeki araçlar da giyer)
 var para := 0 # cıvata
 var yeni_urun := false # alınabilecek ürün var
+var bitis_yon := Vector2.ZERO # bitiş ekranın dışındayken ona doğru yön
+var _ok := Node2D.new() # kenardaki bitiş oku: her kare, yazısız
 const SUTUN := 6
 const MESAI_KART := 15 # bölümlerden sonraki kart: Gece Mesaisi, hep açık
 
@@ -52,6 +54,9 @@ func _ready() -> void:
 	_cubuk.show_behind_parent = true
 	_cubuk.draw.connect(_cubuk_ciz)
 	add_child(_cubuk)
+	_ok.show_behind_parent = true
+	_ok.draw.connect(_ok_ciz)
+	add_child(_ok)
 
 
 func _process(dt: float) -> void:
@@ -81,6 +86,9 @@ func _yenile(dt: float) -> void:
 	_cubuk.visible = mod in ["oyun", "duraklat", "son"] and dunya != null
 	if _cubuk.visible:
 		_cubuk.queue_redraw()
+	_ok.visible = mod == "oyun" and bitis_yon != Vector2.ZERO
+	if _ok.visible:
+		_ok.queue_redraw()
 	if mod == "son" or _perde > 0.0 or dunya == null:
 		_imza = []
 		queue_redraw()
@@ -391,6 +399,26 @@ func _cubuk_ciz() -> void:
 		_cubuk.draw_rect(Rect2(bar.position.x + bar.size.x * (k + 1) / 4.0 - 1, bar.position.y + 5, 2, bar.size.y - 10), Color(0, 0, 0, 0.35))
 
 
+## Bitiş ekranın dışındayken kenarda ona bakan ok ve damalı bayrak.
+func _ok_ciz() -> void:
+	var orta := size * 0.5
+	var y := bitis_yon.normalized()
+	var ic := Rect2(78, 140, size.x - 156, size.y - 270) # üst gösterge, alt ipucu ve kenar boşluğu dışında
+	var tx := ((ic.end.x if y.x > 0.0 else ic.position.x) - orta.x) / y.x if absf(y.x) > 0.001 else INF
+	var ty := ((ic.end.y if y.y > 0.0 else ic.position.y) - orta.y) / y.y if absf(y.y) > 0.001 else INF
+	var p := orta + y * minf(tx, ty)
+	var yan := y.orthogonal()
+	var uc := 46.0 + 4.0 * sin(zaman * 5.0)
+	_ok.draw_colored_polygon(PackedVector2Array([p + y * (uc + 6.0), p + y * 22.0 + yan * 22.0, p + y * 22.0 - yan * 22.0]), Renk.MUREKKEP)
+	_ok.draw_colored_polygon(PackedVector2Array([p + y * uc, p + y * 25.0 + yan * 16.0, p + y * 25.0 - yan * 16.0]), Renk.ALTIN)
+	_ok.draw_circle(p, 29.0, Renk.MUREKKEP)
+	_ok.draw_circle(p, 26.0, Renk.ALTIN)
+	_ok.draw_circle(p, 22.0, Renk.MUREKKEP)
+	for i in 4:
+		for j in 3:
+			_ok.draw_rect(Rect2(p + Vector2(i * 7 - 14, j * 7 - 10.5), Vector2(7, 7)), Renk.BAYRAK_A if (i + j) % 2 == 0 else Renk.MUREKKEP.lightened(0.12))
+
+
 func _hud(e: Vector2) -> void:
 	if dunya == null:
 		return
@@ -408,19 +436,23 @@ func _hud(e: Vector2) -> void:
 	else:
 		_sure_civata(e, b)
 	# Bildirimler.
-	var y := 120.0 if not dokunmatik or dunya.t >= 9.0 else 172.0
+	var ilk := mesai == null and dunya.bolum_no == 0 # ilk bölüm tuşları da yazar
+	var ip_sn := 14.0 if ilk else 9.0
+	var y := 120.0 if not dokunmatik or dunya.t >= ip_sn else (204.0 if ilk else 172.0)
 	for n: Dictionary in _bildirim:
 		var al := clampf(float(n["omur"]) * 2.0, 0.0, 1.0)
 		_yazi(Vector2(0, y), n["metin"], 26, Color(n["renk"], al), e.x, HORIZONTAL_ALIGNMENT_CENTER, 7)
 		y += 34.0
 	# İpucu: bölümün ilk saniyeleri.
-	if dunya.t < 9.0 and mod == "oyun":
-		var al2 := clampf((9.0 - dunya.t) * 0.8, 0.0, 1.0)
+	if dunya.t < ip_sn and mod == "oyun":
+		var al2 := clampf((ip_sn - dunya.t) * 0.8, 0.0, 1.0)
 		var ip: String = b.get("ipucu", "")
-		var r := Rect2(e.x * 0.5 - 430, 84.0 if dokunmatik else e.y - 92, 860, 52)
+		var r := Rect2(e.x * 0.5 - 430, 84.0 if dokunmatik else e.y - (124 if ilk else 92), 860, 84 if ilk else 52)
 		var ak := snappedf(al2, 0.1)
 		_kutu(r, Color(Renk.PANEL, 0.88 * ak), Color(Renk.PANEL_KENAR, ak), 2, 14)
 		_yazi(Vector2(r.position.x, r.position.y + 34), ip, 22, Color(Renk.YAZI, al2), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		if ilk:
+			_yazi(Vector2(r.position.x, r.position.y + 66), "W: gaz    A D: direksiyon    S: geri" if oyuncu_sayisi == 1 else "1. oyuncu: W gaz, A D direksiyon, S geri    2. oyuncu: yön tuşları", 22, Color(Renk.ALTIN, al2), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	# Alt satır: tuşlar.
 	var tus := "R: baştan    Esc: duraklat"
 	if oyuncu_sayisi == 1:

@@ -10,6 +10,7 @@ const AZAMI_GERI := 140.0
 const SURTUNME := 1.25 # ileri yönde hız sönümü (1/s)
 const YANAL_TUTUS := 9.0 # yanal kaymanın sönümü (1/s); düşük = drift
 const DONUS := 3.4 # rad/s, tam hızda
+const DUVAR_DONUS := 0.35 # burnu duvara dayalı araç gazla ve direksiyonla yerinde döner (DONUS çarpanı)
 const FREN := 9.0
 const FREN_KUTLE := 5.0 # frendeki araba halatta bu kadar ağır sayılır
 

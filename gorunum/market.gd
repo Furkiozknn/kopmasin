@@ -455,16 +455,17 @@ func _yenile() -> void:
 		var n := adet(u["id"])
 		var b: Button = k["dugme"]
 		var kilitli := en in ["sev", "kosul"]
+		var soluk := kilitli and n == 0      # alınmış ürün, sıradaki kademesi kilitli diye sönük durmaz
 		var kd: String = u.get("kd", "")
 		var cer: Color = renk["kenar"] if en != "" else Color(renk["vurgu"], 0.7)
 		if kd != "":
-			cer = Color(KD_RENK[kd], 0.55 if kilitli else 1.0)
-		var kutu := _kutu(renk["kart"] if not kilitli else renk["kart"].darkened(0.3), cer, 12, 10, KD_KALIN[kd])
+			cer = Color(KD_RENK[kd], 0.55 if soluk else 1.0)
+		var kutu := _kutu(renk["kart"] if not soluk else renk["kart"].darkened(0.3), cer, 12, 10, KD_KALIN[kd])
 		if kd == "e":                    # efsane: altın dış halka
 			kutu.shadow_color = Color(KD_RENK["a"], 0.7)
 			kutu.shadow_size = 3
 		k["pano"].add_theme_stylebox_override("panel", kutu)
-		k["resim"].modulate = Color(1, 1, 1, 0.45 if kilitli else 1.0)
+		k["resim"].modulate = Color(1, 1, 1, 0.45 if soluk else 1.0)
 		var d := ""
 		if u.get("tek", false):
 			d = "Çantada %d / %d" % [n, u["sinir"]]
@@ -495,7 +496,7 @@ func _yenile() -> void:
 			"para":
 				b.text = "%d %s" % [fiyat(u), para_adi]
 			"sev", "kosul":
-				b.text = "Kilitli"
+				b.text = "Kilitli" if soluk else "Alındı"
 			"sinir":
 				if u.has("grup"):
 					var takili: bool = secili(u["grup"]) == u["id"]

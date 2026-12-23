@@ -113,6 +113,17 @@ func _hedef() -> Vector2:
 	return (a + b) * 0.5 + v * 0.45
 
 
+## Bitiş ekranın dışındaysa ekranın ortasından ona doğru yön, görünüyorsa ya da bitiş yoksa sıfır.
+func bitis_yonu() -> Vector2:
+	if dunya == null or not dunya.bolum.has("bitis"):
+		return Vector2.ZERO
+	var r := Dunya._rect(dunya.bolum["bitis"])
+	var gz := get_viewport_rect().size / kamera.zoom
+	if Rect2(kamera.position - gz * 0.5, gz).grow(-50.0).intersects(r):
+		return Vector2.ZERO
+	return r.get_center() - kamera.position
+
+
 func sars(g: float) -> void:
 	_sarsinti = maxf(_sarsinti, g)
 
@@ -563,8 +574,8 @@ func _duvar(z: Orgu, r: Rect2) -> void:
 	z.malzeme(Orgu.BETON)
 	var yan := 13.0 if r.size.y > 24.0 else 8.0
 	var ust := Rect2(r.position, r.size - Vector2(0, yan))
-	z.gecis(Rect2(r.position + Vector2(0, r.size.y - yan), Vector2(r.size.x, yan)), Renk.DUVAR_YAN.darkened(0.12), Renk.DUVAR_YAN.darkened(0.42))
-	z.gecis(ust, Renk.DUVAR_UST.lightened(0.10), Renk.DUVAR_UST.darkened(0.05))
+	z.gecis(Rect2(r.position + Vector2(0, r.size.y - yan), Vector2(r.size.x, yan)), Renk.BARIYER_YAN.darkened(0.12), Renk.BARIYER_YAN.darkened(0.42))
+	z.gecis(ust, Renk.BARIYER.lightened(0.10), Renk.BARIYER.darkened(0.05))
 	z.malzeme(Orgu.DUZ)
 	z.draw_rect(Rect2(ust.position, Vector2(ust.size.x, 2.4)), Color(1, 1, 1, 0.5))
 	z.draw_rect(Rect2(ust.position, Vector2(2.4, ust.size.y)), Color(1, 1, 1, 0.35))

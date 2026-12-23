@@ -169,3 +169,10 @@
 ## v0.10.2 (23.12.2026): karakter testinin bulgusu
 - Gece Mesaisi'nde hiç tuşa basmadan 1 cıvata ve 2 puan geliyordu: `Veri.mesai_kazanc` ulaşılan dalgayı ödüyor, ilk dalga kendiliğinden başlıyor. Artık biçilen robot 0 ise kazanç 0. En az bir robot biçen oyuncunun kazancı aynı.
 - Tek kişide "Halat koptu! Sen çekti." yerine "Sen çektin." yazar.
+
+## v0.10.3 (23.12.2026): karakter testinin bulguları
+- Bitiş oku: `sahne.bitis_yonu()` bitiş ekranın dışındayken yön verir, `arayuz._ok` her kare yazısız çizer. Gece Mesaisi'nde yok.
+- Duvar rengi `Renk.BARIYER`; `DUVAR_UST` yalnız düğme ve kartlarda kaldı.
+- Duran araçta direksiyon çalışmadığı için burnu duvara dayanan araç gaz + dönüşle kıpırdamıyordu. `Dunya.onu_kapali()` doğruyken gazla direksiyon aracı yerinde çevirir (`Veri.DUVAR_DONUS`). Botlar da yararlanır; bütün bölümler botla bitiyor.
+- İlk bölümün ipucu şeridi iki satır ve 14 saniye: ikinci satır tuşlar. Duvara 0,8 sn gaz verene ipucu çıkar (`_dayandi`).
+- Ortak `market.gd`: alınmış üründe sıradaki kademe seviyeye takılıysa kart sönmez, düğme "Alındı" yazar.

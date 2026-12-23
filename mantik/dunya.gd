@@ -153,6 +153,8 @@ func _araba_adim(i: int, dt: float, gd: Dictionary) -> void:
 		var oran := clampf(hiz_ileri / 110.0, -1.0, 1.0)
 		if sarkik:
 			oran = 0.35 * (signf(gaz) if gaz != 0.0 else 1.0)
+		elif gaz > 0.0 and don != 0.0 and oran < Veri.DUVAR_DONUS and onu_kapali(a):
+			oran = Veri.DUVAR_DONUS # yoksa duran araçta direksiyon hiçbir şey yapmaz, araç duvarda kalırdı
 		a["a"] = float(a["a"]) + don * Veri.DONUS * oran * dt
 		ileri = Vector2.from_angle(a["a"])
 		if gaz > 0.0:
@@ -185,6 +187,18 @@ func _araba_adim(i: int, dt: float, gd: Dictionary) -> void:
 			a["p"] = (a["p"] as Vector2) + Vector2(b[1], b[2]).normalized() * Veri.BANT_HIZ * dt
 	a["v"] = v
 	a["p"] = (a["p"] as Vector2) + v * dt
+
+
+## Aracın burnu duvara, kapalı kapıya ya da direğe dayalı mı?
+func onu_kapali(a: Dictionary) -> bool:
+	var burun := (a["p"] as Vector2) + Vector2.from_angle(a["a"]) * (Veri.ARABA_R + 8.0)
+	for r: Rect2 in duvarlar():
+		if r.has_point(burun):
+			return true
+	for d: Array in bolum.get("direkler", []):
+		if burun.distance_to(Vector2(d[0], d[1])) < float(d[2]):
+			return true
+	return false
 
 
 func buzda(p: Vector2) -> bool:
