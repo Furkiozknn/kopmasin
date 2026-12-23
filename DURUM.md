@@ -1,4 +1,4 @@
-# Kopmasın!: durum (23.12.2026, sürüm 0.9.0)
+# Kopmasın!: durum (23.12.2026, sürüm 0.10.0)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -51,6 +51,14 @@
   - Oyuncak şantiye, üstten: sıcak beton zemin, sarı-siyah ikaz şeritli çukurlar, kalın konturlu turuncu ve turkuaz çekiciler. Her şey gölgeli ve hafif yükseltili. Palet `gorunum/renk.gd`.
   - Teker izi, toz, kıvılcım, konfeti; gerilince kızaran ve titreyen halat.
 - **Ses:** 0.9.0'dan beri çoğu gerçek kayıt (`ses/`). İki motor döngüsü (perde hıza bağlı), halat gıcırtısı ve kopma, düşme, cıvata, kontrol, kapı, kol ve bitiş sesleri.
+
+## Market (0.10)
+
+- Para cıvata: bölümde toplanan her cıvata, biten bölüm 2, yeni yıldız 4; Gece Mesaisi'nde dalga başına 1 ve biçilen 10 robotta 1.
+- Seviye puanı: yeni yıldız 10, biten bölüm 3, mesai dalgası 2. Yedi seviye. Eski kayıttaki yıldızlar seviyeye ve yıldız başına 2 cıvataya çevrilir.
+- 22 ürün, dört kademe: standart (8), nadir (9), altın (3), efsane (2). Efsane parayla alınmaz: Altın kaplama 15 bölümü bitirene, Renkli duman 8. dalgaya ulaşana parasız açılır.
+- Tek seferlikler yalnız işe yaradığında harcanır. İki kişide güçler iki arabaya birden işler.
+- Ürünler ve etkileri `mantik/veri.gd` (`MARKET`, `market_guc`), ekran ve kurallar `gorunum/market.gd` (bütün Godot oyunlarında ortak dosya).
 
 ## Dosyalar
 
@@ -148,3 +156,6 @@
 - `ses/` 20 OGG (~200 KB), kaynak `ses/KAYNAK.txt`. `cal()` dizi verilen sesten birini seçer; havuz 12. İki aracın ayrı motor döngüsü var, perde hıza bağlı. Kapı kapanışı ayrı ses (`kapi_kapa`).
 - Kodla kalanlar: menü tıkı, cıvata, bayrak, sarkma uyarısı, makas, kemirme, dalga, bitiş ve mesai sonu tınısı.
 - Sesli kayıtla düzeylere bakıldı; kulakla dinlenmedi.
+
+## v0.10.0 (23.12.2026)
+- Market açıldı: cıvatayla alınan 22 ürün; standart, nadir, altın ve efsane kademeleri, seviye kilidi ve alım sınırı var. Yedek halat, emniyet kancası, çivili lastik, tavan ördeği, ışıklı halat. Altın kaplama 15 bölümü bitirince, Renkli duman 8. dalgaya ulaşınca parasız açılır.

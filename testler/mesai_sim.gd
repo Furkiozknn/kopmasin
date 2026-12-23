@@ -3,8 +3,9 @@ extends SceneTree
 ## godot --headless --path . -s res://testler/mesai_sim.gd [-- 0.8]   (yalnız bir seviye; seviyeler yan yana koşabilir)
 
 
-static func oyna(tohum: int, dikkat: float, en_cok: float = 900.0) -> Mesai:
+static func oyna(tohum: int, dikkat: float, en_cok: float = 900.0, guc := {}) -> Mesai:
 	var d := Mesai.new()
+	d.guc = guc.duplicate()
 	d.basla(tohum)
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = tohum * 7 + 1

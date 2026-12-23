@@ -47,6 +47,8 @@ func _init() -> void:
 	_buz_lazer()
 	_bolumler()
 	_mesai()
+	_market_etki()
+	_market_kural()
 	print("SONUÇ: %d doğrulama geçti, %d kaldı (%d ms)" % [gecen, kalan, Time.get_ticks_msec() - t0])
 	quit(1 if kalan > 0 else 0)
 
@@ -289,3 +291,142 @@ func _mesai() -> void:
 	var x: Mesai = sim.oyna(5, 0.6)
 	var y: Mesai = sim.oyna(5, 0.6)
 	dogru(x.puan == y.puan and x.t == y.t, "aynı tohum aynı mesai")
+
+
+# ---------------------------------------------------------------- market
+
+func _guc(al: Dictionary) -> Dictionary:
+	return Veri.market_guc(func(id: String) -> int: return int(al.get(id, 0)))
+
+
+## Her üründen sınırına kadar.
+func _dolu() -> Dictionary:
+	var al := {}
+	for u: Dictionary in Veri.MARKET:
+		al[u["id"]] = u["sinir"]
+	return al
+
+
+func _market_etki() -> void:
+	# Ürünsüz oyun eskisiyle aynı: aynı girdi, aynı sonuç.
+	var sim: GDScript = load("res://testler/sim.gd")
+	var e: Dictionary = sim.oyna(0, 100.0)
+	var y: Dictionary = sim.oyna(0, 100.0, 0.8, 1.0, false, _guc({}))
+	dogru(e["t"] == y["t"] and e["p0"] == y["p0"], "ürünsüz market oyunu değiştirmez")
+	# Yedek halat bir kez bağlanır, ikincide bölüm başa döner.
+	var alan := {"baslangic": [[900, 600, PI], [1000, 600, 0.0]]}
+	var d := _yeni(alan)
+	d.guc = _guc({"yedek": 1})
+	var olay := _sur(d, 4.0, {"gaz": 1.0}, {"gaz": 1.0})
+	dogru("harcandi" in olay and olay.find("harcandi") < olay.find("koptu"), "yedek halat önce kendisi harcanır")
+	dogru(int(d.guc["yedek"]) == 0 and d.kopma_sayisi >= 1, "yedek bitince halat kopar")
+	var bos := _yeni(alan)
+	var once := _sur(bos, 4.0, {"gaz": 1.0}, {"gaz": 1.0})
+	dogru("koptu" in once and not ("harcandi" in once), "yedeksiz halat hemen kopar")
+	# Emniyet kancası düşen aracı kenara alır.
+	var cukur := {"baslangic": [[500, 600, 0.0], [440, 600, 0.0]], "cukurlar": [[600, 0, 400, 1200]]}
+	d = _yeni(cukur)
+	d.guc = _guc({"emniyet": 1})
+	olay = _sur(d, 1.6, {"gaz": 1.0}, {"gaz": 1.0})
+	dogru("harcandi" in olay, "emniyet kancası tuttu")
+	d = _yeni(cukur)
+	d.guc = _guc({"emniyet": 1})
+	for i in 200:
+		d.adim(1.0 / 60.0, [{"gaz": 1.0}, {"gaz": 1.0}])
+		if d.olaylar.any(func(o: Dictionary) -> bool: return o["tur"] == "harcandi"):
+			break
+	dogru(d.dusme_sayisi == 0 and not d.cukurda(d.arabalar[0]["p"]) and d.arabalar[0]["durum"] == "yol", "kurtulan araç kenarda, düşme sayılmaz")
+	# Mıknatıs, motor, fazla mesai fişi.
+	d = _yeni({"civatalar": [[400, 645]]})
+	_sur(d, 0.1, {}, {})
+	var uzak := d.alinan_civata()
+	d = _yeni({"civatalar": [[400, 645]]})
+	d.guc = _guc({"miknatis": 1})
+	_sur(d, 0.1, {}, {})
+	dogru(uzak == 0 and d.alinan_civata() == 1, "mıknatıs uzaktaki cıvatayı alır")
+	d = _yeni()
+	d.guc = _guc({"motor": 3})
+	_sur(d, 2.0, {"gaz": 1.0}, {"gaz": 1.0})
+	var hiz: float = (d.arabalar[0]["v"] as Vector2).length()
+	dogru(hiz > Veri.AZAMI_HIZ and hiz <= Veri.AZAMI_HIZ * 1.091, "motor bakımı hızlandırır (%.0f)" % hiz)
+	d = _yeni({"hedef_sn": 10.0})
+	d.t = 15.0
+	var yildizsiz := d.yildiz()
+	d.guc = _guc({"fis": 1})
+	dogru(d.yildiz() == yildizsiz + 1 and d.hedef() == 20.0, "fiş süre hedefini uzatır")
+	# Mesai: lamba, ampul, kıvılcım, yaylı kanca, dikenli halat.
+	var m := Mesai.new()
+	m.guc = _guc({"lamba": 2, "kit": 1, "sok": 1, "yayli": 1})
+	m.basla(1)
+	m._ara_t = 9999.0
+	dogru(int(m.lambalar[0]["can"]) == 14 and is_equal_approx(m.isik(), 1.0), "kalın cam lambayı güçlendirir")
+	m.lambalar[0]["can"] = 1
+	var r := m.dogur("kacak", (m.lambalar[0]["p"] as Vector2) + Vector2(0, 32))
+	r["dogus"] = 0.0
+	var ol: Array = []
+	for i in 240:
+		m.adim(1.0 / 60.0, [{}, {}])
+		for o: Dictionary in m.olaylar:
+			ol.append(o["tur"])
+		if "kemirdi" in ol:
+			break
+	dogru("harcandi" in ol and not ("lamba_sondu" in ol) and int(m.lambalar[0]["can"]) == 5, "yedek ampul sönen lambayı yakar")
+	dogru("sok" in ol and (r["v"] as Vector2).length() > 300.0, "kıvılcım robotu iter")
+	m.kombo = 4
+	m._geri_don()
+	dogru(m.kombo == 4 and is_equal_approx(m.halatsiz_t, Mesai.BAGLANMA * 0.5), "yaylı kanca komboyu korur, çabuk bağlanır")
+	m = _bos_mesai()
+	m.guc = _guc({"bicer": 1})
+	dogru("bicildi" in _supur(m, "kacak", 160.0, 110.0) and not ("bicildi" in _supur(_bos_mesai(), "kacak", 160.0, 110.0)), "dikenli halat yavaşken de biçer")
+	m = _bos_mesai()
+	m.guc = _guc({"yedek": 1})
+	ol = _supur(m, "makas", 150.0, 0.0, 2.5)
+	dogru("harcandi" in ol and not ("makas_kesti" in ol) and m.halatsiz_t <= 0.0, "yedek halat makasa da yarar")
+	# Bütün ürünlerle: her bölüm hâlâ biter, mesai uzar ama bitmez değildir.
+	var dolu := _guc(_dolu())
+	for no in Bolumler.liste().size():
+		var s: Dictionary = sim.oyna(no, 200.0, 0.8, 1.0, false, dolu)
+		dogru(s["bitti"], "%d. bölüm bütün ürünlerle bitiyor (%.0f sn)" % [no, s["t"]])
+	var ms: GDScript = load("res://testler/mesai_sim.gd")
+	for dk: float in [0.2, 0.9]:
+		var g0: Mesai = ms.oyna(2, dk)
+		var g1: Mesai = ms.oyna(2, dk, 900.0, dolu)
+		dogru(g1.bitti and g1.t < 800.0, "ürünlerle mesai biter (dikkat %.1f: %.0f sn, ürünsüz %.0f)" % [dk, g1.t, g0.t])
+
+
+func _market_kural() -> void:
+	var mk: CanvasLayer = load("res://gorunum/market.gd").new()
+	mk.urunler = Veri.MARKET
+	mk.esikler = Veri.MARKET_ESIK
+	mk.puan = func() -> int: return int(mk.depo.get("puan", 0))
+	var kimlik := {}
+	for u: Dictionary in Veri.MARKET:
+		dogru(not kimlik.has(u["id"]), "%s tek" % u["id"])
+		kimlik[u["id"]] = true
+		var kademe: int = 1 if u.get("tek", false) else int(u["sinir"])
+		dogru((u["fiyat"] as Array).size() == kademe and (u["sev"] as Array).size() == kademe if u["fiyat"] is Array else kademe == 1, "%s kademe sayısı" % u["id"])
+	mk.depo = {"para": 100, "puan": 0}
+	dogru(mk.engel(mk.urun("motor")) == "sev" and not mk.al("motor"), "seviye kilidi para yetse de durdurur")
+	dogru(mk.al("yedek") and mk.al("yedek") and not mk.al("yedek") and mk.para() == 92, "sınır: iki yedek halat")
+	dogru(mk.al("halat") and mk.engel(mk.urun("halat")) == "sev" and mk.para() == 80, "ikinci kademe daha yüksek seviye ister")
+	mk.depo["puan"] = 700
+	mk.depo["para"] = 5
+	dogru(mk.sev() == 7 and mk.engel(mk.urun("halat")) == "para", "seviye yetse de para gerekir")
+	mk.depo["para"] = 500
+	dogru(mk.al("halat_seker") and mk.al("halat_isik") and mk.secili("halat") == "halat_isik", "son alınan halat takılı")
+	mk.tak("halat_seker")
+	dogru(mk.secili("halat") == "halat_seker", "takılan halat değişir")
+	mk.kullan("yedek", 1)
+	dogru(mk.adet("yedek") == 1, "bir yedek halat harcandı")
+	# Efsane ürün parayla alınmaz; başarı gelince parasız açılır.
+	var para_once: int = mk.para()
+	dogru(mk.engel(mk.urun("sus_altin")) == "kosul" and not mk.al("sus_altin"), "efsane ürün başarı ister")
+	mk.basari = func(id: String) -> bool: return Veri.market_basari(id, 15, {"1": [900.0, 7.0]})
+	dogru(mk.al("sus_altin") and mk.para() == para_once and mk.secili("sus") == "sus_altin", "15 bölümü bitirene altın kaplama parasız")
+	dogru(not mk.al("duman_renkli") and Veri.market_basari("duman_renkli", 0, {"2": [900.0, 8.0]}), "renkli duman 8. dalgayı ister")
+	for u: Dictionary in Veri.MARKET:
+		dogru(u.has("kd") == u.get("ozel", false) and (u.get("kd", "") == "e") == u.has("kosul"), "%s kademesi" % u["id"])
+	mk.free()
+	dogru(Veri.market_eski_puan({"0": 3.0, "1": 2.0}, {"1": [900.0, 7.0]}) == 78, "eski kayıt puana çevrilir")
+	dogru(Veri.bolum_kazanc(5, 3) == [19, 33] and Veri.bolum_kazanc(5, 0) == [7, 3], "bölüm kazancı")
+	dogru(Veri.mesai_kazanc(6, 48) == [10, 16], "mesai kazancı")

@@ -22,6 +22,21 @@ var _kontrol_durum: Dictionary = {}
 var bitti := false
 var halat_carpan := 1.0 # yalnız testte: varsayımsal "sağlam halat" (kopma eşiği çarpanı)
 var olaylar: Array = []
+var guc: Dictionary = {} # marketten gelen etkiler (Veri.market_guc); boşsa hepsi Veri'deki değerinde
+
+
+## Marketin değiştirdiği sayı; ürün yoksa verilen değer.
+func g(ad: String, temel: float) -> float:
+	return float(guc.get(ad, temel))
+
+
+## Tek seferlik ürün varsa bir tane harcar ve olayını bildirir.
+func _harca(ad: String, p: Vector2) -> bool:
+	if int(guc.get(ad, 0)) <= 0:
+		return false
+	guc[ad] = int(guc[ad]) - 1
+	olaylar.append({"tur": "harcandi", "ad": ad, "p": p})
+	return true
 
 
 func kur(b: Dictionary, no: int = 0) -> void:
@@ -111,7 +126,7 @@ func adim(dt: float, girdiler: Array) -> void:
 	_kontrol_bitis()
 
 
-func _araba_adim(i: int, dt: float, g: Dictionary) -> void:
+func _araba_adim(i: int, dt: float, gd: Dictionary) -> void:
 	var a: Dictionary = arabalar[i]
 	a["carpma_t"] = maxf(0.0, float(a["carpma_t"]) - dt)
 	var ileri := Vector2.from_angle(a["a"])
@@ -119,20 +134,20 @@ func _araba_adim(i: int, dt: float, g: Dictionary) -> void:
 	var hiz_ileri := v.dot(ileri)
 	var cekis: bool = a["durum"] == "yol"
 	var sarkik: bool = a["durum"] == "sarkik"
-	var gaz: float = clampf(float(g.get("gaz", 0.0)), -1.0, 1.0)
+	var gaz: float = clampf(float(gd.get("gaz", 0.0)), -1.0, 1.0)
 	var buz := buzda(a["p"])
 	a["buz"] = buz
 	if buz:
 		gaz *= Veri.BUZ_IVME
-	var don: float = clampf(float(g.get("don", 0.0)), -1.0, 1.0)
+	var don: float = clampf(float(gd.get("don", 0.0)), -1.0, 1.0)
 	a["don"] = don
 	a["gaz"] = gaz
-	a["fren"] = bool(g.get("fren", false)) and cekis
-	a["bekliyor"] = bool(g.get("bekliyor", false))
+	a["fren"] = bool(gd.get("fren", false)) and cekis
+	a["bekliyor"] = bool(gd.get("bekliyor", false))
 	a["kol_t"] = maxf(0.0, float(a.get("kol_t", 0.0)) - dt)
 	if sarkik:
 		# Sarkan araba tekerleriyle kenara tutunur: zayıf çekiş, yavaş dönüş.
-		gaz *= Veri.SARKIK_GUC
+		gaz *= g("sarkik_guc", Veri.SARKIK_GUC)
 	if cekis or sarkik:
 		# Direksiyon hıza bağlı; geri giderken ters döner. Sarkarken hızdan bağımsız, yavaş.
 		var oran := clampf(hiz_ileri / 110.0, -1.0, 1.0)
@@ -141,22 +156,22 @@ func _araba_adim(i: int, dt: float, g: Dictionary) -> void:
 		a["a"] = float(a["a"]) + don * Veri.DONUS * oran * dt
 		ileri = Vector2.from_angle(a["a"])
 		if gaz > 0.0:
-			v += ileri * gaz * Veri.IVME * dt
+			v += ileri * gaz * Veri.IVME * g("ivme", 1.0) * dt
 		elif gaz < 0.0:
 			if hiz_ileri > 20.0:
 				v += ileri * gaz * Veri.IVME * 1.4 * dt # fren gibi
 			else:
 				v += ileri * gaz * Veri.GERI_IVME * dt
-		if g.get("fren", false):
-			v *= exp(-Veri.FREN * (Veri.BUZ_FREN if buz else 1.0) * dt)
+		if gd.get("fren", false):
+			v *= exp(-Veri.FREN * (g("buz_fren", Veri.BUZ_FREN) if buz else 1.0) * dt)
 	# Tutuş: yanal hız söner (çukurda tutuş yok).
 	hiz_ileri = v.dot(ileri)
 	var yanal := v - ileri * hiz_ileri
 	a["kayma"] = yanal.length()
 	if cekis:
-		yanal *= exp(-(Veri.BUZ_TUTUS if buz else Veri.YANAL_TUTUS) * dt)
+		yanal *= exp(-(g("buz_tutus", Veri.BUZ_TUTUS) if buz else Veri.YANAL_TUTUS) * dt)
 		hiz_ileri *= exp(-Veri.SURTUNME * (0.6 if buz else 1.0) * dt)
-		hiz_ileri = clampf(hiz_ileri, -Veri.AZAMI_GERI, Veri.AZAMI_HIZ)
+		hiz_ileri = clampf(hiz_ileri, -Veri.AZAMI_GERI, Veri.AZAMI_HIZ * g("hiz", 1.0))
 	elif sarkik:
 		yanal *= exp(-2.0 * dt)
 		hiz_ileri *= exp(-2.0 * dt)
@@ -216,20 +231,25 @@ func _halat(dt: float) -> void:
 	var bagil := ((b["v"] as Vector2) - (a["v"] as Vector2)).dot(n)
 	var kuvvet := Veri.HALAT_K * uzama + Veri.HALAT_SONUM * maxf(0.0, bagil)
 	# Frenleyen araba ağırdır: halatı tutar (çapa).
-	var ma := Veri.FREN_KUTLE if a.get("fren", false) else 1.0
-	var mb := Veri.FREN_KUTLE if b.get("fren", false) else 1.0
+	var capa := g("capa", Veri.FREN_KUTLE)
+	var ma := capa if a.get("fren", false) else 1.0
+	var mb := capa if b.get("fren", false) else 1.0
+	var saglam := halat_carpan * g("halat", 1.0)
 	a["v"] = (a["v"] as Vector2) + n * kuvvet * dt * 2.0 * mb / (ma + mb)
 	b["v"] = (b["v"] as Vector2) - n * kuvvet * dt * 2.0 * ma / (ma + mb)
 	# Kol çarpması oyuncunun suçu değil: kısa süre kopma birikmez.
 	var affet: bool = float(a.get("kol_t", 0.0)) > 0.0 or float(b.get("kol_t", 0.0)) > 0.0
 	if affet:
 		_gerilim_t = minf(_gerilim_t, Veri.KOPMA_SURE * 0.6)
-	elif uzama > Veri.KOPMA_FARK * halat_carpan:
+	elif uzama > Veri.KOPMA_FARK * saglam:
 		_gerilim_t += dt
 	else:
 		_gerilim_t = maxf(0.0, _gerilim_t - dt)
-	gerilim = clampf(maxf(_gerilim_t / Veri.KOPMA_SURE, uzama / (Veri.KOPMA_FARK * halat_carpan) * 0.7), 0.0, 1.0)
-	if _gerilim_t >= Veri.KOPMA_SURE or uzama > Veri.ANINDA_KOPMA * halat_carpan * (1.5 if affet else 1.0):
+	gerilim = clampf(maxf(_gerilim_t / Veri.KOPMA_SURE, uzama / (Veri.KOPMA_FARK * saglam) * 0.7), 0.0, 1.0)
+	if _gerilim_t >= Veri.KOPMA_SURE or uzama > Veri.ANINDA_KOPMA * saglam * (1.5 if affet else 1.0):
+		if _harca("yedek", ((a["p"] as Vector2) + (b["p"] as Vector2)) * 0.5):
+			_yeniden_bagla(n, d)
+			return
 		kopma_sayisi += 1
 		# Suçlu: halat yönünde arkadaşından daha hızlı uzaklaşan.
 		var ca := -(a["v"] as Vector2).dot(n)
@@ -238,6 +258,19 @@ func _halat(dt: float) -> void:
 		kopma_kim[suclu] += 1
 		olaylar.append({"tur": "koptu", "p": ((a["p"] as Vector2) + (b["p"] as Vector2)) * 0.5, "suclu": suclu, "pa": a["p"], "pb": b["p"]})
 		_geri_don()
+
+
+## Yedek halat: araçlar halat boyuna çekilir, uzaklaşma hızı söner; bölüm başa dönmez.
+func _yeniden_bagla(n: Vector2, d: float) -> void:
+	var pay := maxf(0.0, d - Veri.HALAT_BOY - 2.0) * 0.5 # hâlâ gergin: sarkan araç düşmesin
+	for i in 2:
+		var a: Dictionary = arabalar[i]
+		var iceri := n if i == 0 else -n
+		a["p"] = (a["p"] as Vector2) + iceri * pay
+		a["v"] = (a["v"] as Vector2) - iceri * minf(0.0, (a["v"] as Vector2).dot(iceri))
+	uzama = 2.0
+	gerilim = 0.0
+	_gerilim_t = 0.0
 
 
 func halat_gergin() -> bool:
@@ -458,6 +491,8 @@ func _cukurlar(dt: float) -> void:
 				a["durum"] = "yol"
 				olaylar.append({"tur": "kurtuldu", "i": i})
 			a["dusme_t"] = 0.0
+			if guc.has("emniyet") and not cukurda((a["p"] as Vector2) + (a["v"] as Vector2).normalized() * 22.0):
+				a["saglam"] = a["p"]
 			continue
 		var tutuyor: bool = o["durum"] == "yol" and (a["p"] as Vector2).distance_to(o["p"]) >= Veri.HALAT_BOY - 6.0
 		if tutuyor:
@@ -471,7 +506,13 @@ func _cukurlar(dt: float) -> void:
 		else:
 			a["durum"] = "sarkik" if a["durum"] == "sarkik" else "yol"
 			a["dusme_t"] = float(a["dusme_t"]) + dt
-			if a["dusme_t"] >= Veri.DUSME_SURE:
+			if a["dusme_t"] >= g("dusme", Veri.DUSME_SURE):
+				if a.has("saglam") and _harca("emniyet", a["p"]):
+					a["p"] = a["saglam"]
+					a["v"] = Vector2.ZERO
+					a["durum"] = "yol"
+					a["dusme_t"] = 0.0
+					continue
 				dusme_sayisi += 1
 				olaylar.append({"tur": "dustu", "i": i, "p": a["p"], "a": a["a"]})
 				_geri_don()
@@ -515,7 +556,7 @@ func _toplama() -> void:
 		if c["alindi"]:
 			continue
 		for a: Dictionary in arabalar:
-			if (a["p"] as Vector2).distance_to(c["p"]) < Veri.ARABA_R + 12.0:
+			if (a["p"] as Vector2).distance_to(c["p"]) < Veri.ARABA_R + 12.0 + g("miknatis", 0.0):
 				c["alindi"] = true
 				olaylar.append({"tur": "civata", "p": c["p"]})
 				break
@@ -545,10 +586,15 @@ func alinan_civata() -> int:
 	return n
 
 
+## Süre yıldızının sınırı (fazla mesai fişi uzatır).
+func hedef() -> float:
+	return float(bolum.get("hedef_sn", 60.0)) + g("ek_sure", 0.0)
+
+
 ## Bölüm yıldızları: bitirmek 1, süre hedefi 1, bütün cıvatalar 1.
 func yildiz() -> int:
 	var y := 1
-	if t <= float(bolum.get("hedef_sn", 60.0)):
+	if t <= hedef():
 		y += 1
 	if alinan_civata() == civatalar.size():
 		y += 1

@@ -39,6 +39,7 @@ var _toz_t: Array = [0.0, 0.0]
 # Gece Mesaisi: karanlık, lamba ve far ışıkları; _ust ışıktan etkilenmeyen üst çizim (göz, halka, yazı).
 const Kayit = preload("res://gorunum/kayit.gd")      # tek çizimde toplama
 const HUD_PAY := 62.0
+var gorunus := {}                                    # marketten takılanlar: halat, sus, duman -> ürün
 var _karanlik := Vector3.ONE
 var _lamba_guc := PackedFloat32Array([0.0, 0.0, 0.0])
 var _ust := Node2D.new()
@@ -179,7 +180,7 @@ func guncelle(dt: float) -> void:
 		_toz_t[i] -= dt
 		if a["durum"] == "yol" and (hiz > 150.0 or kayiyor) and _toz_t[i] <= 0.0:
 			_toz_t[i] = 0.05 if kayiyor else 0.09
-			_parca_ekle(p - ileri * 20.0 + yan * randf_range(-10, 10), -ileri * 30.0 + yan * randf_range(-20, 20), 0.6, "toz", Renk.TOZ, 7.0 + float(a["kayma"]) * 0.04)
+			_parca_ekle(p - ileri * 20.0 + yan * randf_range(-10, 10), -ileri * 30.0 + yan * randf_range(-20, 20), 0.6, "toz", _duman_renk(), 7.0 + float(a["kayma"]) * 0.04)
 	# Gevşek halatın sarktığı taraf yavaşça arabaların yan hareketini izler.
 	var fark: Vector2 = (dunya.arabalar[1]["p"] as Vector2) - (dunya.arabalar[0]["p"] as Vector2)
 	var ort_v: Vector2 = ((dunya.arabalar[0]["v"] as Vector2) + (dunya.arabalar[1]["v"] as Vector2)) * 0.5
@@ -196,6 +197,15 @@ func guncelle(dt: float) -> void:
 		if e.get_meta("ad", "") != tr(etiketler[i]):
 			e.queue_redraw()
 	_ciz_iste()
+
+
+func _duman_renk() -> Color:
+	match gorunus.get("duman", ""):
+		"duman_pembe":
+			return Color(1.0, 0.24, 0.58)
+		"duman_renkli":
+			return Color.from_hsv(fposmod(zaman * 0.45, 1.0), 0.85, 1.0)
+	return Renk.TOZ
 
 
 func _ciz_iste() -> void:
@@ -300,6 +310,14 @@ func olay(o: Dictionary) -> void:
 			yazi(p + Vector2(0, -26), "Tamir!", Renk.IYI, 1.2)
 			for k in 10:
 				_parca_ekle(p, Vector2.from_angle(k * TAU / 10.0) * 130.0, 0.5, "kivilcim", Renk.IYI, 4.0)
+		"harcandi":
+			yazi(p + Vector2(0, -30), {"yedek": "Yedek halat!", "emniyet": "Kanca tuttu!", "kit": "Yedek ampul!"}[o["ad"]], Renk.IYI, 1.4)
+			for k in 12:
+				_parca_ekle(p, Vector2.from_angle(k * TAU / 12.0) * 150.0, 0.5, "kivilcim", Renk.IYI, 5.0)
+		"sok":
+			sars(3.0)
+			for k in 16:
+				_parca_ekle(p + Vector2.from_angle(k * TAU / 16.0) * 26.0, Vector2.from_angle(k * TAU / 16.0) * 330.0, 0.35, "kivilcim", Color(0.6, 0.85, 1.0), 5.0)
 		"bitti":
 			for k in 50:
 				var renk: Color = [Renk.ARABA[0], Renk.ARABA[1], Renk.CIVATA, Renk.YAZI][k % 4]
@@ -712,6 +730,11 @@ func _cisim_ciz() -> void:
 			for yn: float in [-8.0, 8.0]:
 				parca(c, "isima", (a["p"] as Vector2) - ileri * 23.0 + ileri.orthogonal() * yn, 0.0, Vector2.ONE * 0.6, Color(1.0, 0.16, 0.1, 0.9))
 	_bitir(c)
+	if gorunus.get("sus", "") != "":
+		for i in 2:
+			var a: Dictionary = dunya.arabalar[i]
+			sus(k, a["p"], a["a"], 0.86 if a["durum"] == "sarkik" else 1.0, gorunus["sus"], zaman + i * 0.7)
+		k.bas(c)
 	for kl: Dictionary in dunya.kollar:
 		_kol(c, k, kl)
 	for l: Array in b.get("lazerler", []):
@@ -937,6 +960,9 @@ func _halat(k: Kayit) -> void:
 	k.draw_polyline(Transform2D(0.0, kay) * nokta, Color(0.04, 0.03, 0.08, 0.26), kalin)
 	if g > 0.35:                                      # kopmaya yakın: kızıl hale
 		k.draw_polyline(nokta, Color(Renk.GERGIN, (g - 0.35) * 0.5), kalin + 16.0)
+	if gorunus.get("halat", "") != "":
+		ozel_halat(k, nokta, kalin, g, gorunus["halat"], zaman)
+		return
 	k.draw_polyline(nokta, Renk.MUREKKEP, kalin + 3.6, true)
 	k.draw_polyline(nokta, renk.darkened(0.22), kalin)
 	k.draw_polyline(Transform2D(0.0, Vector2(-0.9, -1.2)) * nokta, renk.lightened(0.12), kalin * 0.55)
@@ -956,6 +982,105 @@ func _halat(k: Kayit) -> void:
 			sonraki += 7.0
 		top += uz
 	k._koy(tel, Color(renk.darkened(0.55), 0.85))
+
+
+## Marketten alınan halat: şeker, zincir ya da ışıklı. g: gerilim (0..1); gerildikçe kızarır.
+static func ozel_halat(k: Kayit, nokta: PackedVector2Array, kalin: float, g: float, tur: String, zmn: float) -> void:
+	var kiz := clampf(g * 1.2, 0.0, 1.0) * 0.75
+	var taban: Color = {"halat_seker": Color(0.98, 0.95, 0.9), "halat_zincir": Color(0.3, 0.32, 0.38), "halat_isik": Color(0.16, 0.2, 0.3)}[tur]
+	if tur != "halat_zincir":
+		k.draw_polyline(nokta, Renk.MUREKKEP, kalin + 3.6, true)
+		k.draw_polyline(nokta, taban.lerp(Renk.GERGIN, kiz), kalin)
+	var ara: float = {"halat_seker": 11.0, "halat_zincir": 8.5, "halat_isik": 19.0}[tur]
+	var top := 0.0
+	var sonraki := 22.0
+	var no := 0
+	for i in nokta.size() - 1:
+		var p0 := nokta[i]
+		var y := nokta[i + 1] - p0
+		var uz := y.length()
+		y /= maxf(uz, 0.01)
+		var yn := y.orthogonal() * kalin * 0.5
+		while sonraki < top + uz:
+			var p := p0 + y * (sonraki - top)
+			match tur:
+				"halat_seker":
+					k._koy(PackedVector2Array([p - yn - y * 4.2, p - yn + y * 1.0, p + yn + y * 4.2, p - yn - y * 4.2, p + yn + y * 4.2, p + yn - y * 1.0]), Color(0.88, 0.14, 0.2).lerp(Renk.GERGIN.lightened(0.2), kiz))
+				"halat_zincir":
+					var ac := y.angle()
+					var renk := Color(0.72, 0.76, 0.84).lerp(Renk.GERGIN, kiz)
+					if no % 2 == 0:          # yatık bakla: ortası boş halka
+						k.draw_set_transform(p, ac, Vector2(1.45, 1.0))
+						k.draw_circle(Vector2.ZERO, kalin * 0.80, Renk.MUREKKEP)
+						k.draw_circle(Vector2.ZERO, kalin * 0.62, renk)
+						k.draw_circle(Vector2.ZERO, kalin * 0.28, Renk.MUREKKEP)
+					else:                    # dik bakla: üstten ince görünür
+						k.draw_set_transform(p, ac)
+						k.draw_line(Vector2(-6.5, 0), Vector2(6.5, 0), Renk.MUREKKEP, kalin * 0.62)
+						k.draw_line(Vector2(-5.5, 0), Vector2(5.5, 0), renk.lightened(0.18), kalin * 0.34)
+					k.draw_set_transform(Vector2.ZERO)
+				"halat_isik":
+					var renk := Color.from_hsv(fposmod(no * 0.17 + 0.02, 1.0), 0.75, 1.0).lerp(Renk.GERGIN, kiz)
+					var yan := 0.55 + 0.45 * sin(zmn * 5.0 + no * 1.9)
+					k.draw_circle(p, kalin * 1.9, Color(renk, 0.20 * yan))
+					k.draw_circle(p, kalin * 1.15, Color(renk, 0.34 * yan))
+					k.draw_circle(p, kalin * 0.62, renk.lightened(0.25 + 0.55 * yan))
+			no += 1
+			sonraki += ara
+		top += uz
+
+
+## Marketten alınan süs, aracın üstüne çizilir.
+static func sus(k: Kayit, p: Vector2, aci: float, s: float, tur: String, zmn: float) -> void:
+	if tur == "":
+		return
+	k.draw_set_transform(p, aci, Vector2(s, s))
+	match tur:
+		"sus_flama":
+			var dal := func(x: float, y: float) -> Vector2: return Vector2(-20.0 - x, y + sin(zmn * 8.0 - x * 0.22) * x * 0.13)
+			var dis := PackedVector2Array()
+			for i in 6:
+				dis.append(dal.call(i * 4.6, -7.6))
+			for i in range(5, -1, -1):
+				dis.append(dal.call(i * 4.6, 7.6))
+			k.draw_colored_polygon(dis, Renk.MUREKKEP)
+			for i in 5:
+				for j in 3:
+					var y0 := -6.3 + j * 4.2
+					k.draw_colored_polygon(PackedVector2Array([dal.call(i * 4.4 + 0.8, y0), dal.call(i * 4.4 + 5.2, y0), dal.call(i * 4.4 + 5.2, y0 + 4.2), dal.call(i * 4.4 + 0.8, y0 + 4.2)]), Renk.BAYRAK_A if (i + j) % 2 == 0 else Renk.MUREKKEP)
+			k.draw_line(Vector2(-20, -8.5), Vector2(-20, 8.5), Renk.MUREKKEP, 4.4)
+			k.draw_line(Vector2(-20, -7.5), Vector2(-20, 7.5), Renk.IKAZ, 2.2)
+		"sus_ordek":
+			var sari := Color(1.0, 0.83, 0.16)
+			k.draw_circle(Vector2(5.5, 3.0), 9.4, Color(0, 0, 0, 0.3))
+			k.draw_colored_polygon(PackedVector2Array([Vector2(-7.5, -4.5), Vector2(-7.5, 4.5), Vector2(-1.0, 6.0), Vector2(-1.0, -6.0)]), Renk.MUREKKEP)
+			k.draw_circle(Vector2(3.5, 0), 8.8, Renk.MUREKKEP)
+			k.draw_colored_polygon(PackedVector2Array([Vector2(-5.8, -3.0), Vector2(-5.8, 3.0), Vector2(0.0, 4.6), Vector2(0.0, -4.6)]), sari)
+			k.draw_circle(Vector2(3.5, 0), 7.4, sari)
+			for yn: float in [-1.0, 1.0]:
+				k.draw_circle(Vector2(1.6, 4.6 * yn), 2.7, sari.darkened(0.16))
+			k.draw_colored_polygon(PackedVector2Array([Vector2(12.0, -3.4), Vector2(17.6, -1.8), Vector2(17.6, 1.8), Vector2(12.0, 3.4)]), Renk.MUREKKEP)
+			k.draw_colored_polygon(PackedVector2Array([Vector2(12.0, -2.2), Vector2(16.4, -1.1), Vector2(16.4, 1.1), Vector2(12.0, 2.2)]), Color(1.0, 0.45, 0.1))
+			k.draw_circle(Vector2(9.0, 0), 5.8, Renk.MUREKKEP)
+			k.draw_circle(Vector2(9.0, 0), 4.6, sari.lightened(0.25))
+			for yn: float in [-1.0, 1.0]:
+				k.draw_circle(Vector2(10.6, 2.3 * yn), 1.15, Renk.MUREKKEP)
+		"sus_altin":
+			var altin := Color(1.0, 0.80, 0.22)
+			var acik := Color(1.0, 0.95, 0.66)
+			for yn: float in [-1.0, 1.0]:                 # kasa kenarı ve kaput şeridi
+				k.draw_line(Vector2(-21, 10.6 * yn), Vector2(-1, 10.6 * yn), altin, 3.4)
+				k.draw_line(Vector2(-20, 11.2 * yn), Vector2(-3, 11.2 * yn), acik, 1.0)
+				k.draw_line(Vector2(15.5, 5.6 * yn), Vector2(22.0, 5.6 * yn), altin, 2.6)
+			k.draw_line(Vector2(-21, -10.6), Vector2(-21, 10.6), altin, 3.2)
+			k.draw_line(Vector2(24.4, -9.6), Vector2(24.4, 9.6), altin, 3.6)
+			k.draw_line(Vector2(25.0, -7.5), Vector2(25.0, 7.5), acik, 1.0)
+			k.draw_rect(Rect2(1.6, -7.8, 9.0, 15.6), Renk.MUREKKEP)
+			k.draw_rect(Rect2(2.6, -6.8, 7.0, 13.6), altin)
+			var kay := fposmod(zmn * 0.5, 1.6) * 16.0 - 8.0     # tavanda gezen parıltı
+			if absf(kay) < 6.0:
+				k.draw_line(Vector2(2.8, kay - 0.8), Vector2(9.4, kay + 0.8), acik, 1.8)
+	k.draw_set_transform(Vector2.ZERO)
 
 
 ## Üstten oyuncak çekici. koy: 0..1 karartma (sarkma/düşme). Arayüz de kullanır (cisim.gdshader ile).
@@ -986,6 +1111,156 @@ func _etiket_ciz(c: Node2D, i: int) -> void:
 	c.draw_string(_font, Vector2(-gen * 0.5, 5), et, HORIZONTAL_ALIGNMENT_CENTER, gen, 16, Renk.MUREKKEP)
 
 
+# ---------------------------------------------------------------- market resimleri
+
+## Ürünün market kartındaki resmi. r: 68 birimlik kare.
+static func urun_ciz(c: Control, id: String, r: Rect2) -> void:
+	var m := r.get_center()
+	var k := Kayit.new(c)
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var hat := func(a: Vector2, b: Vector2, sark: float) -> PackedVector2Array:
+		var n := PackedVector2Array()
+		for i in 13:
+			var t := i / 12.0
+			n.append(m + a.lerp(b, t) + Vector2(0, sark * 4.0 * t * (1.0 - t)))
+		return n
+	var bukum := func(n: PackedVector2Array, kalin: float) -> void:
+		k.draw_polyline(n, Renk.MUREKKEP, kalin + 4.0, true)
+		k.draw_polyline(n, Renk.HALAT.darkened(0.2), kalin)
+		k.draw_polyline(Transform2D(0.0, Vector2(-0.8, -1.4)) * n, Renk.HALAT.lightened(0.15), kalin * 0.5)
+		for i in n.size() - 1:
+			var y := (n[i + 1] - n[i]).normalized()
+			k.draw_line(n[i] - y.orthogonal() * kalin * 0.42 - y * 1.6, n[i] + y.orthogonal() * kalin * 0.42 + y * 1.6, Renk.HALAT_KOYU.darkened(0.3), 1.6)
+	match id:
+		"yedek":                                  # kangal
+			for y: float in [24.0, 17.0, 10.0]:
+				var n := PackedVector2Array()
+				for i in 25:
+					n.append(m + Vector2.from_angle(i * TAU / 24.0) * y)
+				bukum.call(n, 5.0)
+		"halat":
+			bukum.call(hat.call(Vector2(-29, -4), Vector2(29, -4), 9.0), 14.0)
+		"emniyet":                                # kanca
+			k.draw_line(m + Vector2(4, -30), m + Vector2(4, -6), Renk.MUREKKEP, 9.0)
+			k.draw_line(m + Vector2(4, -30), m + Vector2(4, -6), Renk.IKAZ, 5.0)
+			k.draw_arc(m + Vector2(-6, 8), 16.0, -0.9, PI * 0.95, 24, Renk.MUREKKEP, 12.0)
+			k.draw_arc(m + Vector2(-6, 8), 16.0, -0.9, PI * 0.95, 24, Color(0.78, 0.82, 0.88), 7.0)
+			k.draw_colored_polygon(PackedVector2Array([m + Vector2(-30, 12), m + Vector2(-14, 12), m + Vector2(-23, -4)]), Renk.MUREKKEP)
+			k.draw_colored_polygon(PackedVector2Array([m + Vector2(-27, 10), m + Vector2(-18, 10), m + Vector2(-23, 1)]), Color(0.78, 0.82, 0.88))
+		"kit", "lamba", "sok":
+			if id == "sok":
+				for i in 7:
+					var u := Vector2.from_angle(i * TAU / 7.0 + 0.2)
+					var q := u.orthogonal()
+					k.draw_polyline(PackedVector2Array([m + u * 20.0, m + u * 25.0 + q * 3.5, m + u * 27.0 - q * 3.0, m + u * 34.0]), Color(0.6, 0.88, 1.0), 2.6)
+			k.bas(c)
+			var bo := 1.0 if id == "lamba" else 0.78
+			parca(c, "lamba", m, 0.0, Vector2.ONE * bo)
+			_bitir(c)
+			k.draw_circle(m, 13.0 * bo, Color(Renk.LAMBA_ISIK, 0.45))
+			k.draw_circle(m, 9.0 * bo, Renk.LAMBA_ISIK)
+			k.draw_circle(m, 5.0 * bo, Color.WHITE)
+			if id == "lamba":
+				k.draw_arc(m, 31.0, 0, TAU, 32, Color(0.7, 0.92, 1.0, 0.8), 4.0, true)
+			elif id == "kit":
+				k.draw_circle(m + Vector2(21, 21), 12.0, Renk.MUREKKEP)
+				k.draw_circle(m + Vector2(21, 21), 10.0, Renk.IYI.darkened(0.15))
+				k.draw_line(m + Vector2(15, 21), m + Vector2(27, 21), Color.WHITE, 3.6)
+				k.draw_line(m + Vector2(21, 15), m + Vector2(21, 27), Color.WHITE, 3.6)
+		"motor":
+			k.bas(c)
+			parca(c, "gobek", m, 0.4, Vector2.ONE * 1.35)
+			_bitir(c)
+			for i in 3:
+				k.draw_line(m + Vector2(-33, -12 + i * 12), m + Vector2(-21 - (i % 2) * 4, -12 + i * 12), Renk.YAZI, 3.0)
+		"fis":
+			k.draw_set_transform(m, -0.14)
+			k.draw_rect(Rect2(-25, -31, 50, 62), Renk.MUREKKEP)
+			k.draw_rect(Rect2(-22, -28, 44, 56), Color(0.97, 0.93, 0.82))
+			for i in 3:
+				k.draw_line(Vector2(-16, 9 + i * 6), Vector2(16 - i * 6, 9 + i * 6), Color(0.6, 0.55, 0.5), 2.4)
+			k.draw_circle(Vector2(0, -10), 14.0, Renk.MUREKKEP)
+			k.draw_circle(Vector2(0, -10), 11.4, Color.WHITE)
+			k.draw_line(Vector2(0, -10), Vector2(0, -18), Renk.MUREKKEP, 2.6)
+			k.draw_line(Vector2(0, -10), Vector2(6, -7), Renk.KOTU, 2.6)
+		"lastik":
+			k.draw_circle(m, 30.0, Renk.MUREKKEP)
+			for i in 12:
+				var u := Vector2.from_angle(i * TAU / 12.0)
+				k.draw_circle(m + u * 30.0, 4.0, Color(0.8, 0.84, 0.9))
+			k.draw_circle(m, 26.5, Color(0.28, 0.27, 0.32))
+			k.draw_circle(m, 15.0, Renk.MUREKKEP)
+			k.draw_circle(m, 12.5, Color(0.62, 0.66, 0.74))
+			for i in 5:
+				k.draw_circle(m + Vector2.from_angle(i * TAU / 5.0) * 7.6, 1.9, Renk.MUREKKEP)
+		"miknatis":
+			var n := PackedVector2Array([m + Vector2(-18, -14), m + Vector2(-18, 4)])
+			for i in range(1, 13):
+				n.append(m + Vector2(0, 4) + Vector2.from_angle(PI - i * PI / 12.0) * 18.0)
+			n.append(m + Vector2(18, -14))
+			k.draw_polyline(n, Renk.MUREKKEP, 17.0)
+			k.draw_polyline(n, Renk.KOTU, 12.0)
+			for x: float in [-18.0, 18.0]:
+				k.draw_rect(Rect2(m.x + x - 8.5, m.y - 25, 17, 13), Renk.MUREKKEP)
+				k.draw_rect(Rect2(m.x + x - 6, m.y - 23, 12, 10), Color(0.92, 0.94, 0.97))
+			k.bas(c)
+			parca(c, "civata", m + Vector2(0, -22), 0.3, Vector2.ONE * 0.62)
+			_bitir(c)
+		"tirnak":
+			k.draw_rect(Rect2(m.x - 34, m.y + 4, 34, 30), Renk.ZEMIN)
+			k.draw_rect(Rect2(m.x, m.y + 4, 34, 30), Renk.CUKUR)
+			k.bas(c)
+			parca(c, "araba1", m + Vector2(4, -6), 0.35, Vector2.ONE)
+			_bitir(c)
+			for i in 3:
+				k.draw_line(m + Vector2(-26 + i * 9, 14), m + Vector2(-21 + i * 9, -4), Renk.MUREKKEP, 6.0)
+				k.draw_line(m + Vector2(-26 + i * 9, 13), m + Vector2(-21 + i * 9, -3), Color(0.85, 0.88, 0.93), 3.0)
+		"capa":
+			k.draw_arc(m + Vector2(0, 2), 23.0, 0.15, PI - 0.15, 24, Renk.MUREKKEP, 12.0)
+			k.draw_line(m + Vector2(0, -20), m + Vector2(0, 26), Renk.MUREKKEP, 12.0)
+			k.draw_line(m + Vector2(-13, -8), m + Vector2(13, -8), Renk.MUREKKEP, 10.0)
+			k.draw_circle(m + Vector2(0, -24), 10.0, Renk.MUREKKEP)
+			var gr := Color(0.62, 0.68, 0.78)
+			k.draw_arc(m + Vector2(0, 2), 23.0, 0.15, PI - 0.15, 24, gr, 7.0)
+			k.draw_line(m + Vector2(0, -18), m + Vector2(0, 25), gr, 7.0)
+			k.draw_line(m + Vector2(-11, -8), m + Vector2(11, -8), gr, 5.5)
+			k.draw_circle(m + Vector2(0, -24), 7.0, gr)
+			k.draw_circle(m + Vector2(0, -24), 3.4, Renk.MUREKKEP)
+		"bicer":
+			var n: PackedVector2Array = hat.call(Vector2(-29, 4), Vector2(29, 4), -5.0)
+			for i in range(1, 12, 2):
+				for yn: float in [-1.0, 1.0]:
+					var y := (n[i + 1] - n[i - 1]).normalized()
+					var q := y.orthogonal() * yn
+					k.draw_colored_polygon(PackedVector2Array([n[i] - y * 6.5, n[i] + q * 21.0, n[i] + y * 6.5]), Renk.MUREKKEP)
+					k.draw_colored_polygon(PackedVector2Array([n[i] - y * 3.6, n[i] + q * 16.0, n[i] + y * 3.6]), Color(0.85, 0.88, 0.94))
+			bukum.call(n, 10.0)
+		"yayli":
+			var n := PackedVector2Array()
+			for i in 9:
+				n.append(m + Vector2(-22 + i * 4.6, 11.0 if i % 2 == 0 else -11.0))
+			k.draw_polyline(n, Renk.MUREKKEP, 8.0)
+			k.draw_polyline(n, Color(0.72, 0.8, 0.95), 4.0)
+			k.draw_arc(m + Vector2(23, 4), 9.0, -PI * 0.7, PI * 0.7, 18, Renk.MUREKKEP, 9.0)
+			k.draw_arc(m + Vector2(23, 4), 9.0, -PI * 0.7, PI * 0.7, 18, Renk.IKAZ, 5.0)
+		"halat_seker", "halat_zincir", "halat_isik":
+			ozel_halat(k, hat.call(Vector2(-46, -5), Vector2(34, -5), 9.0), 13.0, 0.0, id, 0.4)
+		"sus_flama", "sus_ordek", "sus_altin":
+			k.bas(c)
+			var kay := Vector2(9, 0) if id == "sus_flama" else Vector2.ZERO
+			parca(c, "araba0", m + kay, 0.0, Vector2.ONE * 1.12)
+			_bitir(c)
+			sus(k, m + kay, 0.0, 1.12, id, 0.5)
+		"duman_pembe", "duman_renkli":
+			k.bas(c)
+			for i in 4:
+				var renk := Color(1.0, 0.24, 0.58) if id == "duman_pembe" else Color.from_hsv(i * 0.22, 0.85, 1.0)
+				parca(c, "duman", m + Vector2(-25 + i * 11, 13 - i * 9 + (i % 2) * 5), i * 1.3, Vector2.ONE * (1.05 - i * 0.12), Color(renk.lightened(0.3), 0.92))
+			parca(c, "araba1", m + Vector2(15, -15), -0.6, Vector2.ONE * 0.72)
+			_bitir(c)
+	k.bas(c)
+
+
 # ---------------------------------------------------------------- ışık ve Gece Mesaisi
 
 ## Gündüz bölümlerinin havası: sabah, öğle, ikindi; buzlu bölümler serin.
@@ -1010,7 +1285,7 @@ func _gece_guncelle(dt: float) -> void:
 	var lam: Array = []
 	for i in m.lambalar.size():
 		var l: Dictionary = m.lambalar[i]
-		var hedef := 0.0 if int(l["can"]) <= 0 else 0.55 + 0.75 * float(l["can"]) / Mesai.LAMBA_CAN
+		var hedef := 0.0 if int(l["can"]) <= 0 else 0.55 + 0.75 * float(l["can"]) / m.lamba_can()
 		if float(l["sars"]) > 0.0 and fmod(zaman, 0.12) < 0.06:
 			hedef *= 0.4
 		_lamba_guc[i] = lerpf(_lamba_guc[i], hedef, 1.0 - exp(-14.0 * dt))
@@ -1083,9 +1358,10 @@ func _robot(c: CanvasItem, r: Dictionary) -> void:
 
 ## Lambanın can halkası: her can değeri bir kez kurulur.
 func _halka(can: int, beyaz: bool) -> ArrayMesh:
-	var ad := can * 2 + int(beyaz)
+	var tam := (dunya as Mesai).lamba_can()
+	var ad := tam * 100 + can * 2 + int(beyaz)
 	if not _halka_ag.has(ad):
-		var oran := float(can) / Mesai.LAMBA_CAN
+		var oran := float(can) / tam
 		var k := Kayit.new()
 		k.draw_arc(Vector2.ZERO, 33.0, 0, TAU, 32, Color(Renk.MUREKKEP, 0.75), 8.0, true)
 		if can > 0:
@@ -1103,7 +1379,7 @@ func _ust_ciz() -> void:
 	for i in m.lambalar.size():
 		var l: Dictionary = m.lambalar[i]
 		var p: Vector2 = l["p"]
-		var oran := float(l["can"]) / Mesai.LAMBA_CAN
+		var oran := float(l["can"]) / m.lamba_can()
 		if oran > 0.0:
 			for g: Array in [[30.0, 0.10], [21.0, 0.16], [14.0, 0.3]]:
 				u.draw_circle(p, g[0], Color(Renk.LAMBA_ISIK, g[1] * _lamba_guc[i]))

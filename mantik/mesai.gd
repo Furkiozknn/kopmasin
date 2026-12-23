@@ -55,7 +55,7 @@ func basla(tohum: int) -> void:
 	kur(alan_verisi(), 0)
 	lambalar = []
 	for l: Array in bolum["lambalar"]:
-		lambalar.append({"p": Vector2(l[0], l[1]), "can": LAMBA_CAN, "sars": 0.0})
+		lambalar.append({"p": Vector2(l[0], l[1]), "can": lamba_can(), "sars": 0.0, "sok_t": 0.0})
 
 
 func adim(dt: float, girdiler: Array) -> void:
@@ -65,6 +65,7 @@ func adim(dt: float, girdiler: Array) -> void:
 	t += dt
 	for l: Dictionary in lambalar:
 		l["sars"] = maxf(0.0, float(l["sars"]) - dt)
+		l["sok_t"] = maxf(0.0, float(l["sok_t"]) - dt)
 	for i in 2:
 		_araba_adim(i, dt, girdiler[i] if i < girdiler.size() else {})
 	if halatsiz_t > 0.0:
@@ -94,13 +95,18 @@ func adim(dt: float, girdiler: Array) -> void:
 
 ## Halat kopunca bölüm başa dönmez: kombo gider, halat kısa süre yok olur, sonra yeniden bağlanır.
 func _geri_don() -> void:
-	halatsiz_t = BAGLANMA
+	halatsiz_t = BAGLANMA * g("baglanma", 1.0)
 	uzama = 0.0
 	gerilim = 0.0
 	_gerilim_t = 0.0
-	kombo = 0
+	if not guc.has("baglanma"):
+		kombo = 0
 	for r: Dictionary in robotlar:
 		r["kes_t"] = 0.0
+
+
+func lamba_can() -> int:
+	return LAMBA_CAN + int(g("lamba", 0.0))
 
 
 func acik_lamba() -> int:
@@ -116,7 +122,7 @@ func isik() -> float:
 	var n := 0
 	for l: Dictionary in lambalar:
 		n += int(l["can"])
-	return float(n) / (LAMBA_CAN * maxi(1, lambalar.size()))
+	return float(n) / (lamba_can() * maxi(1, lambalar.size()))
 
 
 func _lamba_carpisma() -> void:
@@ -166,7 +172,7 @@ func _dalga_adim(dt: float) -> void:
 			# Dalga arasında yanan lambalar biraz toparlanır; sönen lamba yalnız tamir kitiyle yanar.
 			for l: Dictionary in lambalar:
 				if int(l["can"]) > 0:
-					l["can"] = mini(LAMBA_CAN, int(l["can"]) + 3)
+					l["can"] = mini(lamba_can(), int(l["can"]) + 3)
 			if dalga % 2 == 1:
 				kitler.append({"p": Vector2(rng.randf_range(420, ALAN.x - 420), rng.randf_range(160, 420)), "omur": 14.0})
 		olaylar.append({"tur": "dalga", "n": dalga, "p": ALAN * 0.5})
@@ -269,11 +275,27 @@ func _kemir(r: Dictionary, l: Dictionary, dt: float) -> void:
 	l["can"] = maxi(0, int(l["can"]) - (2 if r["tur"] == "kova" else 1))
 	l["sars"] = 0.4
 	olaylar.append({"tur": "kemirdi", "p": l["p"]})
+	if guc.has("sok") and float(l["sok_t"]) <= 0.0:
+		_sok(l)
+	if int(l["can"]) == 0 and _harca("kit", l["p"]):
+		l["can"] = 5
 	if int(l["can"]) == 0:
 		olaylar.append({"tur": "lamba_sondu", "p": l["p"]})
 		if acik_lamba() == 0:
 			bitti = true
 			olaylar.append({"tur": "mesai_bitti"})
+
+
+## Kıvılcımlı lamba: yanındaki robotları savurur, ısırık sayaçları baştan başlar.
+func _sok(l: Dictionary) -> void:
+	l["sok_t"] = g("sok", 5.0)
+	for r: Dictionary in robotlar:
+		var f: Vector2 = (r["p"] as Vector2) - (l["p"] as Vector2)
+		if f.length() < 110.0 and float(r["dogus"]) <= 0.0:
+			r["v"] = f.normalized() * 420.0
+			r["vur_t"] = 0.5
+			r["kemir_t"] = 0.0
+	olaylar.append({"tur": "sok", "p": l["p"]})
 
 
 static func _oran(q: Vector2, a: Vector2, b: Vector2) -> float:
@@ -291,21 +313,24 @@ func _halat_robot(r: Dictionary, s0: Vector2, s1: Vector2, boy: float, dt: float
 		return
 	var n := f.normalized() if f.length() > 0.01 else (s1 - s0).orthogonal().normalized()
 	var hv: Vector2 = (arabalar[0]["v"] as Vector2).lerp(arabalar[1]["v"], oran)
-	if boy > BICME_BOY and float(r["vur_t"]) <= 0.0 and hv.dot(n) - (r["v"] as Vector2).dot(n) * 0.5 > BICME_HIZ:
+	if boy > BICME_BOY and float(r["vur_t"]) <= 0.0 and hv.dot(n) - (r["v"] as Vector2).dot(n) * 0.5 > BICME_HIZ * g("bicme", 1.0):
 		for a: Dictionary in arabalar:
 			a["v"] = (a["v"] as Vector2) * (0.9 if r["tur"] == "kova" else 0.98)
 		_vur(r, n)
 		return
 	if r["tur"] == "makas":
 		# Halata tutunup keser; halat hızla savrulursa kopup dağılır.
-		if hv.length() > SILKME_HIZ and boy > BICME_BOY:
+		if hv.length() > SILKME_HIZ * g("bicme", 1.0) and boy > BICME_BOY:
 			_vur(r, n)
 			return
 		if float(r["kes_t"]) <= 0.0:
 			olaylar.append({"tur": "makas_tuttu", "p": p})
 		r["kes_t"] = float(r["kes_t"]) + dt
 		r["p"] = q + n * 4.0
-		if float(r["kes_t"]) >= KESME_SURE:
+		if float(r["kes_t"]) >= KESME_SURE * g("kesme", 1.0):
+			if _harca("yedek", q):
+				r["can"] = 0
+				return
 			kopma_sayisi += 1
 			olaylar.append({"tur": "makas_kesti", "p": q})
 			r["can"] = 0
@@ -360,8 +385,8 @@ func _kit_adim(dt: float) -> void:
 				for l: Dictionary in lambalar:
 					if int(l["can"]) < int(zayif["can"]):
 						zayif = l
-				if int(zayif["can"]) < LAMBA_CAN:
-					zayif["can"] = mini(LAMBA_CAN, int(zayif["can"]) + 5)
+				if int(zayif["can"]) < lamba_can():
+					zayif["can"] = mini(lamba_can(), int(zayif["can"]) + 5)
 				else:
 					puan += 50
 				olaylar.append({"tur": "tamir", "p": k["p"]})

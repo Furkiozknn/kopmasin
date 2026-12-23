@@ -3,9 +3,10 @@ extends SceneTree
 ## Öndeki araba rota botu, arkadaki takipçi. Çıktı: bölüm, süre, kopma, düşme, cıvata.
 
 
-static func oyna(no: int, azami_sn: float = 240.0, c: float = 0.8, dik: float = 1.0, ayrinti := false) -> Dictionary:
+static func oyna(no: int, azami_sn: float = 240.0, c: float = 0.8, dik: float = 1.0, ayrinti := false, guc := {}) -> Dictionary:
 	var b: Dictionary = Bolumler.liste()[no]
 	var d := Dunya.new()
+	d.guc = guc.duplicate()
 	d.kur(b, no)
 	var on := Bot.new(c, 1.0)
 	on.rota = b["rota"]

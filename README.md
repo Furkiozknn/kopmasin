@@ -25,6 +25,8 @@ Made with Godot 4.
 - **Gece Mesaisi** (bölüm listesinin son kartı, hep açık): kaçak robotlar şantiyenin üç lambasını kemirir. Tek silahınız
   halat: arabaları ayırıp gerin ve robotların üstünden hızla süpürün. Makaslı robotlar halatı keser (ezin ya da savurun),
   kovalar iki vuruşta düşer, art arda biçmek puanı katlar. Üç lamba da sönünce mesai biter; tek ve iki kişilik rekor ayrı.
+- **Market** (menüde ya da M): topladığın cıvatayla 22 ürün. Standart, nadir, altın ve efsane kademeleri, seviye kilidi ve
+  alım sınırı var; efsane ürünler parayla değil, başarıyla açılır. Gerçek para yoktur. İki kişide güçler iki arabaya birden işler.
 
 ## Kontroller
 
@@ -63,6 +65,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 
 ## Sürüm
 
+- `v0.10.0`: market açıldı: cıvatayla alınan 22 ürün; standart, nadir, altın ve efsane kademeleri, seviye kilidi ve alım sınırı var. Yedek halat, emniyet kancası, çivili lastik, tavan ördeği, ışıklı halat. Altın kaplama 15 bölümü bitirince, Renkli duman 8. dalgaya ulaşınca parasız açılır.
 - `v0.8.0`: kısa ara sahneler: paydosta kalan iki çekici, buz tutan yarı, ilk Gece Mesaisi, son bayrak ve sönen lambalar. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.9.0`: gerçek ses kayıtları: iki aracın kendi motoru, gerilen ve kopan halat, metal çarpışma, hidrolik kapı, kırılan lamba ve ezilen robotlar.
 - `v0.7.0`: yeni görünüm: dokulu beton ve moloz, derin çukurlar, yumuşak gölgeler, kabartmalı çekiciler ve gece mesaisinde gerçek lamba ışığı. Telefon ve tablette belirgin biçimde daha akıcı.

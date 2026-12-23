@@ -30,6 +30,9 @@ var _cizim_t := 0.0
 var _arac := Node2D.new() # menüdeki iki çekici: kabartmalı cisim gölgelendiricisiyle
 var _kb_sec := 0 # klavyeyle seçili kart
 var mesai_rekor: Dictionary = {} # "1"/"2" kişi -> [puan, dalga]
+var gorunus := {} # marketten takılanlar (menüdeki araçlar da giyer)
+var para := 0 # cıvata
+var yeni_urun := false # alınabilecek ürün var
 const SUTUN := 6
 const MESAI_KART := 15 # bölümlerden sonraki kart: Gece Mesaisi, hep açık
 
@@ -90,7 +93,7 @@ func _yenile(dt: float) -> void:
 		var m: Mesai = dunya
 		im.append_array([m.puan, m.kombo, m.dalga, m.kalan_robot()])
 	if mod != "oyun":
-		im.append_array([_ustunde(), ses_acik, muzik_acik, _kb_sec, acik_bolum, yildizlar.hash(), mesai_rekor.hash(), web])
+		im.append_array([_ustunde(), ses_acik, muzik_acik, _kb_sec, acik_bolum, yildizlar.hash(), mesai_rekor.hash(), web, para, yeni_urun])
 	for b: Dictionary in _bildirim:
 		im.append_array([b["metin"], int(minf(float(b["omur"]), 0.5) * 20.0)])
 	if im != _imza:
@@ -256,7 +259,13 @@ func _arac_ciz() -> void:
 		sahne_s.parca(_arac, "g_araba", p + Vector2(8, 12), 0.0, Vector2.ONE * 1.9, Color(0, 0, 0, 0.5))
 	_arac.draw_set_transform(Vector2.ZERO)
 	var kc := Kayit.new()
+	var ozel: String = gorunus.get("halat", "")
 	kc.draw_polyline(Transform2D(0.0, Vector2(6, 10)) * nokta, Color(0, 0, 0, 0.3), 11.0)
+	if ozel != "":
+		sahne_s.ozel_halat(kc, nokta, 9.5, 0.0, ozel, zaman)
+		kc.bas(_arac)
+		_arac_ikili(sahne_s, a, b)
+		return
 	kc.draw_polyline(nokta, Renk.MUREKKEP, 14.0)
 	kc.draw_polyline(nokta, Renk.HALAT_KOYU, 9.5)
 	kc.draw_polyline(Transform2D(0.0, Vector2(-1, -1.6)) * nokta, Renk.HALAT.lightened(0.15), 5.0)
@@ -265,8 +274,16 @@ func _arac_ciz() -> void:
 		var p := nokta[int(u)].lerp(nokta[int(u) + 1], u - int(u))
 		kc.draw_line(p + Vector2(-3, -4.4), p + Vector2(3, 4.4), Renk.HALAT_KOYU.darkened(0.45), 1.8)
 	kc.bas(_arac)
+	_arac_ikili(sahne_s, a, b)
+
+
+func _arac_ikili(sahne_s: GDScript, a: Vector2, b: Vector2) -> void:
 	sahne_s.araba(_arac, a, PI, 0, 1.9, 0.0, sin(zaman * 3.0))
 	sahne_s.araba(_arac, b, 0.0, 1, 1.9, 0.0, -sin(zaman * 3.0))
+	var k := Kayit.new(_arac)
+	sahne_s.sus(k, a, PI, 1.9, gorunus.get("sus", ""), zaman)
+	sahne_s.sus(k, b, 0.0, 1.9, gorunus.get("sus", ""), zaman + 0.7)
+	k.bas(_arac)
 
 
 func _menu(e: Vector2) -> void:
@@ -278,15 +295,24 @@ func _menu(e: Vector2) -> void:
 	var y := m.y + 168
 	_dugme(Rect2(e.x * 0.5 - g * 0.5, y, g, 56), "Tek kişi", "kisi", 1, 28, true)
 	_dugme(Rect2(e.x * 0.5 - g * 0.5, y + 72, g, 56), "İki kişi (aynı klavye)", "kisi", 2, 26, true)
+	_market_dugme(Rect2(e.x * 0.5 - g * 0.5, y + 144, g, 52), 24)
 	var alt := [["Hikâye", "hikaye", 112.0], ["Ses: " + ("Açık" if ses_acik else "Kapalı"), "ses", 163.0], ["Müzik: " + ("Açık" if muzik_acik else "Kapalı"), "muzik", 163.0]]
 	if not web:
 		alt.append(["Çıkış", "cikis", 102.0])
 	var x: float = (e.x - alt.reduce(func(t: float, d: Array) -> float: return t + d[2] + 13.0, -13.0)) * 0.5
 	for d: Array in alt:
-		_dugme(Rect2(x, y + 144, d[2], 48), d[0], d[1], null, 20)
+		_dugme(Rect2(x, y + 212, d[2], 46), d[0], d[1], null, 20)
 		x += d[2] + 13.0
 	_yazi(Vector2(0, e.y - 54), "1. oyuncu: W A S D      2. oyuncu: yön tuşları", 21, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
 	_yazi(Vector2(0, e.y - 24), "Tek kişide: yön tuşları ya da WASD, Boşluk yardımcıyı durdurur, Tab araba değiştirir", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
+
+
+## Üstünde cıvata sayısı; alınabilecek ürün varsa köşesinde nokta yanar.
+func _market_dugme(r: Rect2, boy: int) -> void:
+	_dugme(r, "Market · %d cıvata" % para, "market", null, boy)
+	if yeni_urun:
+		draw_circle(r.position + Vector2(r.size.x - 8, 6), 10.0, Renk.MUREKKEP)
+		draw_circle(r.position + Vector2(r.size.x - 8, 6), 7.5, Renk.IYI)
 
 
 func _secim(e: Vector2) -> void:
@@ -322,7 +348,8 @@ func _secim(e: Vector2) -> void:
 				_yildiz(r.position + Vector2(kg * 0.5 - 42 + k * 42, 100), 14.0, k < y)
 	var mr := Rect2(bas + Vector2((MESAI_KART % sutun) * (kg + 20.0), (MESAI_KART / sutun) * (kh + 16.0)), Vector2(kg, kh))
 	_mesai_kart(mr)
-	_dugme(Rect2(40, e.y - 80, 160, 50), "Geri", "menu", null, 22)
+	_dugme(Rect2(40, e.y - 80, 130, 50), "Geri", "menu", null, 22)
+	_market_dugme(Rect2(186, e.y - 80, 270, 50), 21)
 	_yazi(Vector2(0, e.y - 40), "Enter: seçili bölüm      Esc: geri", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
 
 
@@ -402,7 +429,7 @@ func _hud(e: Vector2) -> void:
 
 func _sure_civata(e: Vector2, b: Dictionary) -> void:
 	# Sağ üst: süre ve cıvata.
-	var hedef: float = b.get("hedef_sn", 60.0)
+	var hedef := dunya.hedef()
 	var sure_renk := Renk.YAZI if dunya.t <= hedef else Renk.SOLUK
 	_yazi(Vector2(e.x - 260, 40), sure_yazi(dunya.t) + "  /  " + sure_yazi(hedef), 26, sure_renk, 240, HORIZONTAL_ALIGNMENT_RIGHT, 7)
 	var cv := "Cıvata %d/%d" % [dunya.alinan_civata(), dunya.civatalar.size()]
@@ -432,7 +459,7 @@ func _duraklat(e: Vector2) -> void:
 
 func _son_panel(e: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, e), Color(Renk.MUREKKEP, 0.45))
-	var r := Rect2(e.x * 0.5 - 270, e.y * 0.5 - 220, 540, 440)
+	var r := Rect2(e.x * 0.5 - 285, e.y * 0.5 - 250, 570, 500)
 	_panel(r)
 	if _son.has("mesai"):
 		_mesai_son(r)
@@ -455,17 +482,29 @@ func _son_panel(e: Vector2) -> void:
 	var kopma_yazi := "hiç kopmadı" if kim[0] + kim[1] == 0 else "%s %d, %s %d" % [Renk.ARABA_AD[0], kim[0], Renk.ARABA_AD[1], kim[1]]
 	_satir(r, satir + 72, "Kopma", kopma_yazi, Renk.IYI if kim[0] + kim[1] == 0 else Renk.YAZI)
 	_satir(r, satir + 108, "Düşme", str(_son.get("dusme", 0)), Renk.YAZI)
+	_odul_yaz(r)
 	if kim[0] != kim[1]:
 		var suclu := 0 if kim[0] > kim[1] else 1
 		_yazi(Vector2(r.position.x, satir + 150), "Halatı en çok %s çekti." % Renk.ARABA_AD[suclu], 20, Renk.ARABA[suclu], r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
-	var by := r.end.y - 74
-	var x := r.position.x + 30
+	var by := r.end.y - 72
+	var x := r.position.x + 22
 	if son_bolum:
-		_dugme(Rect2(x, by, 230, 50), "Bölümler", "secim", null, 22, true)
+		_dugme(Rect2(x, by, 200, 50), "Bölümler", "secim", null, 21, true)
 	else:
-		_dugme(Rect2(x, by, 230, 50), "Sonraki (Enter)", "sonraki", null, 22, true)
-	_dugme(Rect2(x + 245, by, 120, 50), "Tekrar", "tekrar", null, 22)
-	_dugme(Rect2(x + 380, by, 100, 50), "Liste", "secim", null, 20)
+		_dugme(Rect2(x, by, 200, 50), "Sonraki (Enter)", "sonraki", null, 21, true)
+	_dugme(Rect2(x + 212, by, 100, 50), "Tekrar", "tekrar", null, 20)
+	_dugme(Rect2(x + 324, by, 84, 50), "Liste", "secim", null, 20)
+	_dugme(Rect2(x + 420, by, 106, 50), "Market", "market", null, 20)
+
+
+## Bölüm sonunda kazanılan cıvata, seviye ve markette açılan ürünler.
+func _odul_yaz(r: Rect2) -> void:
+	var y := r.end.y - 122
+	var acilan: String = _son.get("acilan", "")
+	_kutu(Rect2(r.position.x + 22, y - 25, r.size.x - 44, 62 if acilan != "" else 36), Color(Renk.MUREKKEP, 0.55), Color(Renk.CIVATA, 0.35), 1, 9)
+	_yazi(Vector2(r.position.x, y), "+%d cıvata (toplam %d)  ·  Seviye %d, +%d puan" % [_son["odul"], _son["para"], _son["sev"], _son["puan_ek"]], 19, Renk.CIVATA, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	if acilan != "":
+		_yazi(Vector2(r.position.x + 30, y + 25), "Markette açıldı: %s" % acilan, 16, Renk.IYI, r.size.x - 60, HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 
 func _satir(r: Rect2, y: float, ad: String, deger: String, renk: Color) -> void:
@@ -484,6 +523,8 @@ func _mesai_son(r: Rect2) -> void:
 	_satir(r, y + 34, "Biçilen", "%d robot" % _son["bicilen"], Renk.YAZI)
 	_satir(r, y + 68, "En kombo", "x%d" % _son["kombo"], Renk.YAZI)
 	_satir(r, y + 102, "Kopma", "hiç kopmadı" if _son["kopma"] == 0 else str(_son["kopma"]), Renk.IYI if _son["kopma"] == 0 else Renk.YAZI)
-	var x := r.position.x + 30
-	_dugme(Rect2(x, r.end.y - 74, 280, 50), "Yeni mesai (Enter)", "tekrar", null, 22, true)
-	_dugme(Rect2(x + 300, r.end.y - 74, 180, 50), "Liste", "secim", null, 22)
+	_odul_yaz(r)
+	var x := r.position.x + 22
+	_dugme(Rect2(x, r.end.y - 72, 260, 50), "Yeni mesai (Enter)", "tekrar", null, 22, true)
+	_dugme(Rect2(x + 274, r.end.y - 72, 116, 50), "Liste", "secim", null, 21)
+	_dugme(Rect2(x + 404, r.end.y - 72, 122, 50), "Market", "market", null, 21)
