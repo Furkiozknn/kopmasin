@@ -3,7 +3,7 @@
 # 10 dk bayat kilit, 15 dk bekleme). Bu makinede .ps1 calistirmak yurutme ilkesiyle
 # kapali oldugu icin kabuk surumu kullaniliyor.
 #   ./kilit.sh al | birak | durum
-KD="/d/Claude Code/oyunlar/_ortak/kilit"
+KD="$(cd "$(dirname "$0")/.." && pwd)/_ortak/kilit"
 KIM="halatli-arabalar"
 bos_mb() {
 	powershell -NoProfile -Command "[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1KB)" 2>/dev/null | tr -d '\r\n '
