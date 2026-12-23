@@ -65,6 +65,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 
 ## Sürüm
 
+- `v0.10.1`: telefonda ipucu şeridi düğmelerin altında kalmaz, ses ve geri tuşu ekran düğmelerini kaldırmaz, kaynaklar penceresi dokununca açık kalır. Android uygulaması hazırlandı.
 - `v0.10.0`: market açıldı: cıvatayla alınan 22 ürün; standart, nadir, altın ve efsane kademeleri, seviye kilidi ve alım sınırı var. Yedek halat, emniyet kancası, çivili lastik, tavan ördeği, ışıklı halat. Altın kaplama 15 bölümü bitirince, Renkli duman 8. dalgaya ulaşınca parasız açılır.
 - `v0.8.0`: kısa ara sahneler: paydosta kalan iki çekici, buz tutan yarı, ilk Gece Mesaisi, son bayrak ve sönen lambalar. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.9.0`: gerçek ses kayıtları: iki aracın kendi motoru, gerilen ve kopan halat, metal çarpışma, hidrolik kapı, kırılan lamba ve ezilen robotlar.

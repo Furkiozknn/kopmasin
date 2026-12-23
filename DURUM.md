@@ -1,4 +1,4 @@
-# Kopmasın!: durum (23.12.2026, sürüm 0.10.0)
+# Kopmasın!: durum (23.12.2026, sürüm 0.10.1)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -159,3 +159,9 @@
 
 ## v0.10.0 (23.12.2026)
 - Market açıldı: cıvatayla alınan 22 ürün; standart, nadir, altın ve efsane kademeleri, seviye kilidi ve alım sınırı var. Yedek halat, emniyet kancası, çivili lastik, tavan ördeği, ışıklı halat. Altın kaplama 15 bölümü bitirince, Renkli duman 8. dalgaya ulaşınca parasız açılır.
+
+## v0.10.1 (23.12.2026): Android
+- Android: `ortak.gd` geri tuşu (ana menüde çıkar, başka yerde Esc), arkaya atılınca duraklatma, paylaşma menüsü, "Görüntü" ayarı, gizlilik metni. Paket betiği `D:\Claude Code\android\godot-yap.py` (`--dene` hızlı deneme APK'sı); izin yok, satış kodu yok. Kullanılmayan dosya bulunmadı.
+- Paket adı `io.github.furkiozknn.kopmasin`. İki kişilik oyun uygulamada da var: iki çubukla dokunmatikte oynanıyor.
+- Telefon düzeltmeleri (altı oyunda ortak): geri ve ses tuşları klavye sayılmaz (`klavye()`; yoksa ekran düğmeleri kalkıyordu), kaynaklar penceresini açan dokunuş onu kapatmaz.
+- Galaxy Tab A7: menü ve oyun tam çözünürlükte 60 kare/sn; dokunmatik, geri tuşu ve ara sahne denendi. İpucu şeridi dokunmatikte üstte.

@@ -10,6 +10,7 @@ var dunya: Dunya
 var ses_acik := true
 var muzik_acik := true
 var web := false
+var dokunmatik := false # ekran tuşları açık: ipucu şeridi üste çıkar, düğmelerin altında kalmasın
 var oyuncu_sayisi := 1
 var aktif := 0 # tek kişide sürülen araba
 var yildizlar: Dictionary = {} # bölüm no -> en iyi yıldız
@@ -407,7 +408,7 @@ func _hud(e: Vector2) -> void:
 	else:
 		_sure_civata(e, b)
 	# Bildirimler.
-	var y := 120.0
+	var y := 120.0 if not dokunmatik or dunya.t >= 9.0 else 172.0
 	for n: Dictionary in _bildirim:
 		var al := clampf(float(n["omur"]) * 2.0, 0.0, 1.0)
 		_yazi(Vector2(0, y), n["metin"], 26, Color(n["renk"], al), e.x, HORIZONTAL_ALIGNMENT_CENTER, 7)
@@ -416,7 +417,7 @@ func _hud(e: Vector2) -> void:
 	if dunya.t < 9.0 and mod == "oyun":
 		var al2 := clampf((9.0 - dunya.t) * 0.8, 0.0, 1.0)
 		var ip: String = b.get("ipucu", "")
-		var r := Rect2(e.x * 0.5 - 430, e.y - 92, 860, 52)
+		var r := Rect2(e.x * 0.5 - 430, 84.0 if dokunmatik else e.y - 92, 860, 52)
 		var ak := snappedf(al2, 0.1)
 		_kutu(r, Color(Renk.PANEL, 0.88 * ak), Color(Renk.PANEL_KENAR, ak), 2, 14)
 		_yazi(Vector2(r.position.x, r.position.y + 34), ip, 22, Color(Renk.YAZI, al2), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)

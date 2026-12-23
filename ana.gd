@@ -46,7 +46,7 @@ func _ready() -> void:
 	arayuz = preload("res://gorunum/arayuz.gd").new()
 	ust.add_child(arayuz)
 	arayuz.istek.connect(_istek)
-	arayuz.web = OS.has_feature("web")
+	arayuz.web = OS.has_feature("web") or OS.has_feature("android")   # çıkış düğmesi yok
 	ses = preload("res://gorunum/ses.gd").new()
 	add_child(ses)
 	dokun = preload("res://gorunum/dokunmatik.gd").new()
@@ -66,6 +66,7 @@ func _ready() -> void:
 		ortak.kose.y = 1.0 if mod == "duraklat" else 0.0   # duraklatınca süreyi örtmesin
 		return mod in ["menu", "secim", "duraklat"] and not market.acik
 	ortak.alt_ekran = func() -> bool: return mod == "secim" or market.acik
+	ortak.ana_menude = func() -> bool: return mod == "menu" and not market.acik
 	ortak.paylas = _paylas_metni
 	add_child(ortak)
 	_market_kur()
@@ -458,6 +459,7 @@ func _girdiler(dt: float) -> Array:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
+	arayuz.dokunmatik = dokun.aktif
 	if mod == "sahne":                        # dünyayı ve kamerayı sahnenin karesi yürütür
 		sahne.guncelle(dt * sahneler.hiz)
 		ses.surekli(sahne.dunya, dt, sahneler.motor)
