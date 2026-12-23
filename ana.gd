@@ -56,7 +56,10 @@ func _ready() -> void:
 	ortak = preload("res://gorunum/ortak.gd").new()
 	ortak.taban = 0.8
 	ortak.adres = "https://furkiozknn.github.io/kopmasin/"
-	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Kenney · Top-down Tanks Redux · kenney-assets.itch.io · CC0"]
+	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Kenney · Top-down Tanks Redux · kenney-assets.itch.io · CC0",
+		"The Soundrack · Archery Sound Pack · thesoundrack.itch.io · CC BY 4.0",
+		"Work With Sounds (Museum of Municipal Engineering) · Wikimedia Commons · CC BY 4.0",
+		"Ci · 400 Sounds Pack · ci.itch.io · CC0", "Nox Sound · Essentials Series · nox-sound-design.itch.io · CC0", "Anthousai, newagesoup · Freesound · CC0"]
 	ortak.menude = func() -> bool:
 		ortak.kose.y = 1.0 if mod == "duraklat" else 0.0   # duraklatınca süreyi örtmesin
 		return mod in ["menu", "secim", "duraklat"]
@@ -459,7 +462,7 @@ func _olaylari_isle() -> void:
 			"plaka", "oturdu":
 				ses.cal("plaka")
 			"kapi_acildi", "kapi_kapandi":
-				ses.cal("kapi", 1.0 if o["tur"] == "kapi_acildi" else 0.8)
+				ses.cal("kapi" if o["tur"] == "kapi_acildi" else "kapi_kapa")
 			"dolgu":
 				ses.cal("dolgu")
 			"kol":
@@ -493,7 +496,7 @@ func _olaylari_isle() -> void:
 				if yeni.has(int(o["n"])):
 					arayuz.bildir(yeni[int(o["n"])], Renk.YAZI, 4.0)
 			"mesai_bitti":
-				ses.cal("dustu")
+				ses.cal("mesai_bitti")
 				_son_t = 1.4
 
 

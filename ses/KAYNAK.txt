@@ -1,0 +1,21 @@
+motor1.ogg: "Vehicle_Car_Engine_1000_RPM_Rear_Exterior_Loop_Mono"
+Paket: Essentials Series, Nox Sound, https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound
+Lisans: CC0 (kamu malı)
+
+motor2.ogg: "WWS TractorUrsusC342engine"
+Paket: Work With Sounds / Museum of Municipal Engineering, https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg
+Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
+gicirti1.ogg: "Bow Tension 05"; gicirti2.ogg: "Bow Tension 03"; gicirti3.ogg: "Bow Tension 11"
+Paket: Archery Sound Pack, The Soundrack, https://thesoundrack.itch.io/archery-sound-pack
+Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
+koptu.ogg: "elastic_twang"; koptu.ogg: "snap"; dustu.ogg: "bricks_pile"; dustu.ogg: "stone_scrape"; kapi_ac.ogg: "hydraulic_up"; kapi_kapa.ogg: "hydraulic_down"; kapi_kapa, plaka.ogg: "door_clunk"; kol.ogg: "metal_blunt_tap"; kol.ogg: "light_switch_on"; dolgu.ogg: "land_in_dirt"; dolgu.ogg: "stone_rumble"; robot_ezildi2.ogg: "metal_clang"
+Paket: 400 Sounds Pack, Ci (ci.itch.io), https://ci.itch.io/400-sounds-pack
+Lisans: CC0 (kamu malı)
+
+carpti1.ogg: "hit - metallic - trailer - metal fender 01" (Anthousai, https://freesound.org/people/Anthousai/sounds/406560/); carpti2.ogg: "hit - metallic - trailer - metal fender 02" (Anthousai, https://freesound.org/people/Anthousai/sounds/406559/); carpti3.ogg: "hit - metallic - garbage can 01" (Anthousai, https://freesound.org/people/Anthousai/sounds/406492/); dustu.ogg: "hit - metallic - trailer - back of metal trailer 01" (Anthousai, https://freesound.org/people/Anthousai/sounds/406528/); robot1.ogg: "small-metal-hit-01" (newagesoup, https://freesound.org/people/newagesoup/sounds/337854/); robot2.ogg: "small-metal-hit-05" (newagesoup, https://freesound.org/people/newagesoup/sounds/337845/); robot_ezildi1.ogg: "med-metal-hit-01" (newagesoup, https://freesound.org/people/newagesoup/sounds/337833/); robot_ezildi2.ogg: "small-metal-hit-08" (newagesoup, https://freesound.org/people/newagesoup/sounds/337871/); lamba_kirildi.ogg: "Hard Glass Impact" (deleted_user_3656686, https://freesound.org/people/deleted_user_3656686/sounds/418194/)
+Paket: Understar CC0 Sound Effects (Freesound kayıtları), https://nextgenrungames.itch.io/nextgen-cc0-game-audio-bundle
+Lisans: CC0 (kamu malı)
+
+Sesler kesildi, seviyeleri eşitlendi; döngülerin uçları kaynaştırıldı, bazıları üst üste bindirildi.

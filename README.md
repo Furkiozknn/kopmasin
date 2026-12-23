@@ -51,7 +51,7 @@ godot --headless --path . -s res://testler/calistir.gd
 ## Yapı
 
 - `mantik/`: kurallar (halat, çukur, kasa, plaka), bölüm verisi, yardımcı sürücü; görünümden bağımsız
-- `gorunum/`: çizim, kamera, arayüz, kodla üretilen ses
+- `gorunum/`: çizim, kamera, arayüz, ses
 - `ana.gd`: girdi, döngü, kayıt
 - `testler/`: mantık doğrulamaları, bölümleri botla oynatma, oyuncu profilleri
 - `DURUM.md`: durum
@@ -64,6 +64,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 ## Sürüm
 
 - `v0.8.0`: kısa ara sahneler: paydosta kalan iki çekici, buz tutan yarı, ilk Gece Mesaisi, son bayrak ve sönen lambalar. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
+- `v0.9.0`: gerçek ses kayıtları: iki aracın kendi motoru, gerilen ve kopan halat, metal çarpışma, hidrolik kapı, kırılan lamba ve ezilen robotlar.
 - `v0.7.0`: yeni görünüm: dokulu beton ve moloz, derin çukurlar, yumuşak gölgeler, kabartmalı çekiciler ve gece mesaisinde gerçek lamba ışığı. Telefon ve tablette belirgin biçimde daha akıcı.
 - `v0.6.0`: dokulu sandıklar; şantiyenin kenarında variller, kum torbaları ve barikatlar. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.5.3`: tablette akıcılık: saha tek çizimde toplanıyor. Duraklatınca düğmeler süreyi örtmez. Yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
@@ -83,3 +84,5 @@ Kod MIT. Bkz. [LICENSE](LICENSE).
 Müzik: "Three Red Hearts - Out of Time", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
 
 Şantiye kenarındaki malzemeler: Kenney, [Top-down Tanks Redux](https://kenney-assets.itch.io/top-down-tanks-redux), CC0. Ayrıntı: `doku/KAYNAK.txt`.
+
+Sesler (ayrıntı `ses/KAYNAK.txt`): halat gıcırtısı The Soundrack, [Archery Sound Pack](https://thesoundrack.itch.io/archery-sound-pack), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); ikinci motor Work With Sounds / Museum of Municipal Engineering, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg), CC BY 4.0; birinci motor Nox Sound, [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound), CC0; kapı, kol, dolgu Ci, [400 Sounds Pack](https://ci.itch.io/400-sounds-pack), CC0; metal ve cam Anthousai, newagesoup, Freesound, CC0. Kayıtlar kesildi ve seviyeleri eşitlendi.

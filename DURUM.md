@@ -1,4 +1,4 @@
-# Kopmasın!: durum (23.12.2026, sürüm 0.8.0)
+# Kopmasın!: durum (23.12.2026, sürüm 0.9.0)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
@@ -50,7 +50,7 @@
 - **Görünüm:**
   - Oyuncak şantiye, üstten: sıcak beton zemin, sarı-siyah ikaz şeritli çukurlar, kalın konturlu turuncu ve turkuaz çekiciler. Her şey gölgeli ve hafif yükseltili. Palet `gorunum/renk.gd`.
   - Teker izi, toz, kıvılcım, konfeti; gerilince kızaran ve titreyen halat.
-- **Ses:** hepsi kodla üretilir. İki motor döngüsü (perde hıza bağlı), halat gıcırtısı ve kopma, düşme, cıvata, kontrol, kapı, kol ve bitiş sesleri.
+- **Ses:** 0.9.0'dan beri çoğu gerçek kayıt (`ses/`). İki motor döngüsü (perde hıza bağlı), halat gıcırtısı ve kopma, düşme, cıvata, kontrol, kapı, kol ve bitiş sesleri.
 
 ## Dosyalar
 
@@ -142,3 +142,9 @@
 
 ## v0.8.0 (23.12.2026)
 - Kısa ara sahneler: paydosta kalan iki çekici, buz tutan yarı, ilk Gece Mesaisi, son bayrak ve sönen lambalar. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
+
+## v0.9.0 (23.12.2026): gerçek sesler
+
+- `ses/` 20 OGG (~200 KB), kaynak `ses/KAYNAK.txt`. `cal()` dizi verilen sesten birini seçer; havuz 12. İki aracın ayrı motor döngüsü var, perde hıza bağlı. Kapı kapanışı ayrı ses (`kapi_kapa`).
+- Kodla kalanlar: menü tıkı, cıvata, bayrak, sarkma uyarısı, makas, kemirme, dalga, bitiş ve mesai sonu tınısı.
+- Sesli kayıtla düzeylere bakıldı; kulakla dinlenmedi.
