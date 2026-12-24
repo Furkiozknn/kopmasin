@@ -56,6 +56,8 @@ func _ready() -> void:
 	dokun.durak_kay = Vector2(215, 36)          # halat göstergesinin yanında
 	dokun.iki_cubuk = func() -> bool: return oyuncu_sayisi == 2
 	add_child(dokun)
+	arayuz.engeller = func() -> Array:
+		return dokun._dugmeler.map(func(d: Dictionary) -> Array: return [d["p"], d["r"]]) + dokun._cubuklar.map(func(c: Dictionary) -> Array: return [c["merkez"] if c["parmak"] >= 0 else c["taban"], dokun.R])
 	ortak = preload("res://gorunum/ortak.gd").new()
 	ortak.taban = 0.8
 	ortak.adres = "https://furkiozknn.github.io/kopmasin/"
@@ -474,6 +476,7 @@ func _dayandi(dt: float, g: Array) -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	arayuz.dokunmatik = dokun.aktif
+	arayuz.parmak = ortak.dokunma
 	if mod == "sahne":                        # dünyayı ve kamerayı sahnenin karesi yürütür
 		sahne.guncelle(dt * sahneler.hiz)
 		ses.surekli(sahne.dunya, dt, sahneler.motor)
@@ -939,6 +942,21 @@ func _tikla_testi() -> void:
 	sonuc.append(["Esc marketi kapattı, menü durdu", not market.acik and mod == "menu"])
 	bolum_ac(0)
 	sonuc.append(["alınan ürün bölüme geldi", int(dunya.guc.get("yedek", 0)) == 1])
+	# Parmakla: ekran tuşları açılır, bitiş oku hiçbir yönde onların altında kalmaz.
+	for bas: bool in [true, false]:
+		var dk := InputEventScreenTouch.new()
+		dk.position = arayuz.size * Vector2(0.5, 0.6)
+		dk.pressed = bas
+		get_viewport().push_input(dk, true)
+		await _bekle(0.1)
+	var ortulen := 0
+	for a in 180:
+		arayuz.bitis_yon = Vector2.from_angle(a * TAU / 180.0)
+		var yer: Vector2 = arayuz._ok_yeri()
+		for d: Array in arayuz.engeller.call():
+			for ileri: float in [0.0, 24.0]:
+				ortulen += int((yer + arayuz.bitis_yon * ileri).distance_to(d[0]) < d[1] + 29.0)
+	sonuc.append(["bitiş oku ekran tuşlarının altında kalmadı (%d)" % ortulen, dokun.aktif and arayuz.parmak and arayuz.engeller.call().size() == 4 and ortulen == 0])
 	if FileAccess.file_exists(DENEME):
 		DirAccess.remove_absolute(DENEME)
 	var gecen := 0

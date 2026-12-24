@@ -36,6 +36,9 @@ var para := 0 # cıvata
 var yeni_urun := false # alınabilecek ürün var
 var bitis_yon := Vector2.ZERO # bitiş ekranın dışındayken ona doğru yön
 var _ok := Node2D.new() # kenardaki bitiş oku: her kare, yazısız
+var engeller := Callable() # () -> [[merkez, yarıçap]]: ekran tuşları, bitiş oku altlarına girmez
+var parmak := false # dokunarak oynanıyor (menüde de): alt satırlar büyük ve koyu şeritte
+var _ipucu_alt := 0.0 # üstteki ipucu şeridinin alt kenarı, yoksa 0
 const SUTUN := 6
 const MESAI_KART := 15 # bölümlerden sonraki kart: Gece Mesaisi, hep açık
 
@@ -97,7 +100,7 @@ func _yenile(dt: float) -> void:
 	if _cizim_t > 0.0:
 		return
 	_cizim_t = 0.05
-	var im := [size, mod, dunya.bolum_no, sure_yazi(dunya.t) if mod in ["oyun", "duraklat"] else "", dunya.alinan_civata() if mod == "oyun" else 0, oyuncu_sayisi, TranslationServer.get_locale(), int(clampf((9.0 - dunya.t) * 0.8, 0.0, 1.0) * 10.0)]
+	var im := [size, mod, dunya.bolum_no, sure_yazi(dunya.t) if mod in ["oyun", "duraklat"] else "", parmak, dokunmatik, dunya.alinan_civata() if mod == "oyun" else 0, oyuncu_sayisi, TranslationServer.get_locale(), int(clampf((9.0 - dunya.t) * 0.8, 0.0, 1.0) * 10.0)]
 	if dunya is Mesai:
 		var m: Mesai = dunya
 		im.append_array([m.puan, m.kombo, m.dalga, m.kalan_robot()])
@@ -312,8 +315,19 @@ func _menu(e: Vector2) -> void:
 	for d: Array in alt:
 		_dugme(Rect2(x, y + 212, d[2], 46), d[0], d[1], null, 20)
 		x += d[2] + 13.0
-	_yazi(Vector2(0, e.y - 54), "1. oyuncu: W A S D      2. oyuncu: yön tuşları", 21, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
-	_yazi(Vector2(0, e.y - 24), "Tek kişide: yön tuşları ya da WASD, Boşluk yardımcıyı durdurur, Tab araba değiştirir", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 5)
+	_alt_satir(e.y - 54, "1. oyuncu: W A S D      2. oyuncu: yön tuşları", 21, Renk.YAZI, 5)
+	_alt_satir(e.y - 20 if parmak else e.y - 24, "Tek kişide: yön tuşları ya da WASD, Boşluk yardımcıyı durdurur, Tab araba değiştirir", 19, Renk.SOLUK, 5)
+
+
+## Ekranın altındaki açıklama. Parmakla büyük ve koyu şeritte: küçük, soluk yazı telefonda zeminden seçilmiyordu.
+func _alt_satir(y: float, metin: String, boy: int, renk: Color, kenar: int) -> void:
+	if parmak:
+		boy = 22
+		renk = Renk.YAZI
+		kenar = 0
+		var gen := _font.get_string_size(tr(metin), HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x + 36.0
+		_kutu(Rect2((size.x - gen) * 0.5, y - 23, gen, 31), Color(Renk.MUREKKEP, 0.74), Color(0, 0, 0, 0), 0, 10)
+	_yazi(Vector2(0, y), metin, boy, renk, size.x, HORIZONTAL_ALIGNMENT_CENTER, kenar)
 
 
 ## Üstünde cıvata sayısı; alınabilecek ürün varsa köşesinde nokta yanar.
@@ -359,7 +373,7 @@ func _secim(e: Vector2) -> void:
 	_mesai_kart(mr)
 	_dugme(Rect2(40, e.y - 80, 130, 50), "Geri", "menu", null, 22)
 	_market_dugme(Rect2(186, e.y - 80, 270, 50), 21)
-	_yazi(Vector2(0, e.y - 40), "Enter: seçili bölüm      Esc: geri", 19, Renk.SOLUK, e.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_alt_satir(e.y - 40, "Enter: seçili bölüm      Esc: geri", 19, Renk.SOLUK, 4)
 
 
 func _mesai_kart(r: Rect2) -> void:
@@ -399,14 +413,30 @@ func _cubuk_ciz() -> void:
 		_cubuk.draw_rect(Rect2(bar.position.x + bar.size.x * (k + 1) / 4.0 - 1, bar.position.y + 5, 2, bar.size.y - 10), Color(0, 0, 0, 0.35))
 
 
-## Bitiş ekranın dışındayken kenarda ona bakan ok ve damalı bayrak.
-func _ok_ciz() -> void:
+## Bitiş okunun yeri: ekran kenarı, telefonda ekran tuşlarının önü. Yönü değişmez, yalnız ortaya yaklaşır.
+func _ok_yeri() -> Vector2:
 	var orta := size * 0.5
 	var y := bitis_yon.normalized()
-	var ic := Rect2(78, 140, size.x - 156, size.y - 270) # üst gösterge, alt ipucu ve kenar boşluğu dışında
+	var ust := maxf(140.0, _ipucu_alt + 66.0)
+	var ic := Rect2(78, ust, size.x - 156, size.y - 130 - ust) # üst gösterge, alt ipucu ve kenar boşluğu dışında
 	var tx := ((ic.end.x if y.x > 0.0 else ic.position.x) - orta.x) / y.x if absf(y.x) > 0.001 else INF
 	var ty := ((ic.end.y if y.y > 0.0 else ic.position.y) - orta.y) / y.y if absf(y.y) > 0.001 else INF
-	var p := orta + y * minf(tx, ty)
+	var uzak := minf(tx, ty)
+	if dokunmatik and engeller.is_valid():
+		var daire: Array = engeller.call()
+		for tur in 3: # birinin önüne çekilince ötekinin altına girebilir
+			for d: Array in daire:
+				var c := (d[0] as Vector2) - orta
+				var yari := pow(d[1] + 37.0, 2.0) - pow(c.cross(y), 2.0)
+				if yari > 0.0 and uzak + 30.0 > c.dot(y) - sqrt(yari) and uzak < c.dot(y) + sqrt(yari):
+					uzak = c.dot(y) - sqrt(yari) - 30.0
+	return orta + y * maxf(uzak, 80.0)
+
+
+## Bitiş ekranın dışındayken ona bakan ok ve damalı bayrak.
+func _ok_ciz() -> void:
+	var y := bitis_yon.normalized()
+	var p := _ok_yeri()
 	var yan := y.orthogonal()
 	var uc := 46.0 + 4.0 * sin(zaman * 5.0)
 	_ok.draw_colored_polygon(PackedVector2Array([p + y * (uc + 6.0), p + y * 22.0 + yan * 22.0, p + y * 22.0 - yan * 22.0]), Renk.MUREKKEP)
@@ -444,10 +474,12 @@ func _hud(e: Vector2) -> void:
 		_yazi(Vector2(0, y), n["metin"], 26, Color(n["renk"], al), e.x, HORIZONTAL_ALIGNMENT_CENTER, 7)
 		y += 34.0
 	# İpucu: bölümün ilk saniyeleri.
+	_ipucu_alt = 0.0
 	if dunya.t < ip_sn and mod == "oyun":
 		var al2 := clampf((ip_sn - dunya.t) * 0.8, 0.0, 1.0)
 		var ip: String = b.get("ipucu", "")
 		var r := Rect2(e.x * 0.5 - 430, 84.0 if dokunmatik else e.y - (124 if ilk else 92), 860, 84 if ilk else 52)
+		_ipucu_alt = r.end.y if dokunmatik else 0.0
 		var ak := snappedf(al2, 0.1)
 		_kutu(r, Color(Renk.PANEL, 0.88 * ak), Color(Renk.PANEL_KENAR, ak), 2, 14)
 		_yazi(Vector2(r.position.x, r.position.y + 34), ip, 22, Color(Renk.YAZI, al2), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -457,7 +489,7 @@ func _hud(e: Vector2) -> void:
 	var tus := "R: baştan    Esc: duraklat"
 	if oyuncu_sayisi == 1:
 		tus = "Boşluk: yardımcı dursun    Tab: araba değiştir    " + tus
-	_yazi(Vector2(0, e.y - 14), tus, 17, Renk.YAZI, e.x, HORIZONTAL_ALIGNMENT_CENTER, 7)
+	_alt_satir(e.y - 14, tus, 17, Renk.YAZI, 7)
 
 
 func _sure_civata(e: Vector2, b: Dictionary) -> void:

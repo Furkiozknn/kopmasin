@@ -176,3 +176,8 @@
 - Duran araçta direksiyon çalışmadığı için burnu duvara dayanan araç gaz + dönüşle kıpırdamıyordu. `Dunya.onu_kapali()` doğruyken gazla direksiyon aracı yerinde çevirir (`Veri.DUVAR_DONUS`). Botlar da yararlanır; bütün bölümler botla bitiyor.
 - İlk bölümün ipucu şeridi iki satır ve 14 saniye: ikinci satır tuşlar. Duvara 0,8 sn gaz verene ipucu çıkar (`_dayandi`).
 - Ortak `market.gd`: alınmış üründe sıradaki kademe seviyeye takılıysa kart sönmez, düğme "Alındı" yazar.
+
+## v0.10.4 (24.12.2026): telefon düzeltmeleri
+- Bitiş oku: `arayuz._ok_yeri()` oku yönünü bozmadan ortaya çeker, ekran tuşları ve çubuk (`engeller`) açıkta kalır. Eski yer 180 yönün 23'ünde tuşların altındaydı. Üstteki ipucu şeridi açıkken onun da altında başlar.
+- Alt satırlar (menü, bölüm seçme, oyun): `_alt_satir()` parmakla 22 punto (11 dp) ve koyu şerit; klavyeyle eskisi gibi. `arayuz.parmak` menüde de doğrudur (`ortak.dokunma`), `dokunmatik` yalnız ekran tuşları açıkken.
+- `--tikla` 30/30 (sonuncusu oku 180 yönde dener).
