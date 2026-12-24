@@ -66,7 +66,10 @@ func _process(dt: float) -> void:
 	if acik != aktif:
 		aktif = acik
 		_birak()
-		Input.emulate_mouse_from_touch = not acik
+	# Menüye ya da ara sahneye basan parmak kalkmadan taklit kapanırsa motor onu hep basılı sanır: sonraki menüde ilk dokunuş kaybolur.
+	var taklit := not aktif or (Input.emulate_mouse_from_touch and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+	if Input.emulate_mouse_from_touch != taklit:
+		Input.emulate_mouse_from_touch = taklit
 	if acik:
 		_yerlestir(istenen)
 	var im := [aktif, _dik(), _boy(), cubuk_gizli.is_valid() and cubuk_gizli.call()]      # değişmeyen tuşlar yeniden çizilmez
@@ -170,6 +173,7 @@ func _birak() -> void:
 		c["parmak"] = -1
 	if _fare_parmak >= 0:
 		_fare_parmak = -1
+		_fare(Vector2(-1000, -1000), 0)      # ekran dışında bırakılır: düğme basılı kalmaz, yanlışlıkla da çalışmaz
 
 
 func _notification(what: int) -> void:

@@ -957,6 +957,12 @@ func _tikla_testi() -> void:
 			for ileri: float in [0.0, 24.0]:
 				ortulen += int((yer + arayuz.bitis_yon * ileri).distance_to(d[0]) < d[1] + 29.0)
 	sonuc.append(["bitiş oku ekran tuşlarının altında kalmadı (%d)" % ortulen, dokun.aktif and arayuz.parmak and arayuz.engeller.call().size() == 4 and ortulen == 0])
+	# Parmak daha kalkmadan başlayan oyun geri tuşuyla durunca Devam ilk dokunuşta çalışır.
+	for i in 2:
+		await _tus(KEY_ESCAPE, 0.05)
+		await _bekle(0.2)
+		await _dokun(await _dugme_bul("surdur", null))
+	sonuc.append(["geri tuşundan sonra Devam ilk dokunuşta sürdürdü", mod == "oyun"])
 	if FileAccess.file_exists(DENEME):
 		DirAccess.remove_absolute(DENEME)
 	var gecen := 0
@@ -995,6 +1001,16 @@ func _tikla(p: Vector2) -> void:
 	get_viewport().push_input(b, true)
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+## Motorun kendi yolundan dokunuş: menüde işe yarayan fare taklidi de denenir.
+func _dokun(p: Vector2) -> void:
+	for bas: bool in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.position = get_viewport().get_final_transform() * p
+		e.pressed = bas
+		Input.parse_input_event(e)
+		await _bekle(0.1)
 
 
 func _tus_olay(k: Key, basili: bool) -> void:

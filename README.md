@@ -67,6 +67,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 
 - `v0.10.3`: ekranın dışındaki bitişi kenarda bir ok gösterir; duvarlar zeminden ayrı, çelik mavisi. İlk bölüm hangi tuşun gaz, hangisinin direksiyon olduğunu yazar. Burnu duvara dayanan araç gazla ve direksiyonla yerinde döner, oyun nasıl çıkılacağını söyler.
 - `v0.10.4`: telefonda bitiş oku ekran tuşlarının altında kalmaz, önlerine gelir. Alttaki açıklama satırları büyüdü ve koyu bir şeride alındı.
+- `v0.10.5`: telefonda geri tuşuyla durdurunca menüye ilk dokunuş kaybolmaz.
 - `v0.10.2`: Gece Mesaisi'nde hiç robot biçmeden beklemek artık cıvata ve puan vermez. Tek kişide halat kopunca "Sen çektin" yazar.
 - `v0.10.1`: telefonda ipucu şeridi düğmelerin altında kalmaz, ses ve geri tuşu ekran düğmelerini kaldırmaz, kaynaklar penceresi dokununca açık kalır. Android uygulaması hazırlandı.
 - `v0.10.0`: market açıldı: cıvatayla alınan 22 ürün; standart, nadir, altın ve efsane kademeleri, seviye kilidi ve alım sınırı var. Yedek halat, emniyet kancası, çivili lastik, tavan ördeği, ışıklı halat. Altın kaplama 15 bölümü bitirince, Renkli duman 8. dalgaya ulaşınca parasız açılır.

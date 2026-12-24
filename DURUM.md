@@ -181,3 +181,9 @@
 - Bitiş oku: `arayuz._ok_yeri()` oku yönünü bozmadan ortaya çeker, ekran tuşları ve çubuk (`engeller`) açıkta kalır. Eski yer 180 yönün 23'ünde tuşların altındaydı. Üstteki ipucu şeridi açıkken onun da altında başlar.
 - Alt satırlar (menü, bölüm seçme, oyun): `_alt_satir()` parmakla 22 punto (11 dp) ve koyu şerit; klavyeyle eskisi gibi. `arayuz.parmak` menüde de doğrudur (`ortak.dokunma`), `dokunmatik` yalnız ekran tuşları açıkken.
 - `--tikla` 30/30 (sonuncusu oku 180 yönde dener).
+
+## v0.10.5 (24.12.2026): kaybolan ilk dokunuş
+- Hata (tablette görüldü): oyunu parmakla başlatıp geri tuşuyla durdurunca "Devam"a ilk dokunuş kayboluyordu. Menü parmak basınca çalışıyor, oyun başlayınca `dokunmatik.gd` fare taklidini parmak kalkmadan kapatıyordu; motor o parmağı hep basılı sanıyordu.
+- Düzeltme: taklit, basılan parmak kalkana kadar açık kalır. Yarım kalan fare basışı `_birak()` içinde ekran dışında bırakılır.
+- Test: `--tikla` "geri tuşundan sonra Devam ilk dokunuşta sürdürdü" (eski dosyayla kalıyor).
+- Aynı dosyanın eski hâli Buz Hattı, Zombi Salgını ve Ocak Nöbeti'nde duruyor; düğmesi parmak kalkınca çalışan Buz Hattı etkilenmiyor. Sonraki güncellemelerinde bu dosya kopyalanır.
