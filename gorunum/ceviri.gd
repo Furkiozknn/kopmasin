@@ -40,6 +40,7 @@ const TABLO := [
 	["Market · # cıvata", "Market · # bolts"],
 	["Market · 1 cıvata", "Market · 1 bolt"],
 	["# cıvata eksik", "# bolts short"],
+	["# cıvata eksik.", "# bolts short."],
 	["1 cıvata eksik", "1 bolt short"],
 	["# cıvata", "# bolts"],
 	["1 cıvata", "1 bolt"],

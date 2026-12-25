@@ -214,6 +214,10 @@ func _secime_git() -> void:
 
 func _istek(eylem: String, veri: Variant) -> void:
 	ses.cal("tik")
+	if _son_t >= 0.0 and mod in ["oyun", "duraklat"] and eylem in ["menu", "secim", "tekrar"]:
+		_son_t = -1.0      # bölüm bitti, sonuç paneli bekleniyordu: önce sonuç yazılır ve gösterilir
+		_bolum_sonu()
+		return
 	match eylem:
 		"kisi":
 			oyuncu_sayisi = int(veri)
@@ -632,7 +636,7 @@ func _bolum_sonu() -> void:
 	if not sureler.has(anahtar) or dunya.t < float(sureler[anahtar]):
 		sureler[anahtar] = dunya.t
 	acik_bolum = maxi(acik_bolum, no + 1)
-	if dunya.t > float(dunya.bolum.get("hedef_sn", 60.0)) and dunya.t <= dunya.hedef() and not _oto:
+	if dunya.t > float(dunya.bolum.get("hedef_sn", 60.0)) and dunya.t <= dunya.hedef() and yeni_yildiz > 0 and not _oto:
 		market.kullan("fis", 1)
 	var odul := _odul(Veri.bolum_kazanc(dunya.alinan_civata(), yeni_yildiz))
 	_kaydet()
@@ -665,9 +669,12 @@ func _yukle() -> void:
 	if not (v is Dictionary):
 		return
 	var d: Dictionary = v
-	yildizlar = d.get("yildiz", {})
-	sureler = d.get("sure", {})
-	acik_bolum = int(d.get("acik", 0))
+	if d.get("yildiz") is Dictionary:
+		yildizlar = d["yildiz"]
+	if d.get("sure") is Dictionary:
+		sureler = d["sure"]
+	if d.get("acik") is float:
+		acik_bolum = int(d["acik"])
 	if d.get("mesai") is Dictionary:
 		mesai_rekor = d["mesai"]
 	if d.get("market") is Dictionary:
