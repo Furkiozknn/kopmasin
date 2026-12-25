@@ -1,4 +1,4 @@
-# Kopmasın!: durum (23.12.2026, sürüm 0.10.2)
+# Kopmasın!: durum (25.12.2026, sürüm 0.10.6)
 
 0.2.1: müzik `muzik/mesai.ogg` (CC0) ve menüde/duraklatmada müzik ayarı; mesaide daha yüksek çalar.
 
