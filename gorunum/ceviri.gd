@@ -42,6 +42,7 @@ const TABLO := [
 	["# cıvata eksik", "# bolts short"],
 	["# cıvata eksik.", "# bolts short."],
 	["1 cıvata eksik", "1 bolt short"],
+	["1 cıvata eksik.", "1 bolt short."],
 	["# cıvata", "# bolts"],
 	["1 cıvata", "1 bolt"],
 	["+# cıvata (toplam #)  ·  Seviye #, +# puan", "+# bolts (total #)  ·  Level #, +# points"],

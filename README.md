@@ -65,6 +65,7 @@ Gerçek iki oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon 
 
 ## Sürüm
 
+- `v0.10.6`: bitirdiğin bölüm artık boşa gitmez, bitişten hemen sonra R tuşuna basınca ya da duraklatıp çıkınca önce sonuç yazılır ve gösterilir, Gece Mesaisi için de geçerli. Fazla mesai fişi yalnız yıldız kazandırınca harcanır. İngilizcede Türkçe kalan cıvata uyarıları çevrildi.
 - `v0.10.3`: ekranın dışındaki bitişi kenarda bir ok gösterir; duvarlar zeminden ayrı, çelik mavisi. İlk bölüm hangi tuşun gaz, hangisinin direksiyon olduğunu yazar. Burnu duvara dayanan araç gazla ve direksiyonla yerinde döner, oyun nasıl çıkılacağını söyler.
 - `v0.10.4`: telefonda bitiş oku ekran tuşlarının altında kalmaz, önlerine gelir. Alttaki açıklama satırları büyüdü ve koyu bir şeride alındı.
 - `v0.10.5`: telefonda geri tuşuyla durdurunca menüye ilk dokunuş kaybolmaz.

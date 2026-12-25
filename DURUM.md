@@ -187,3 +187,6 @@
 - Düzeltme: taklit, basılan parmak kalkana kadar açık kalır. Yarım kalan fare basışı `_birak()` içinde ekran dışında bırakılır.
 - Test: `--tikla` "geri tuşundan sonra Devam ilk dokunuşta sürdürdü" (eski dosyayla kalıyor).
 - Aynı dosyanın eski hâli Buz Hattı, Zombi Salgını ve Ocak Nöbeti'nde duruyor; düğmesi parmak kalkınca çalışan Buz Hattı etkilenmiyor. Sonraki güncellemelerinde bu dosya kopyalanır.
+
+## v0.10.6 (25.12.2026)
+- Bitirdiğin bölüm artık boşa gitmez, bitişten hemen sonra R tuşuna basınca ya da duraklatıp çıkınca önce sonuç yazılır ve gösterilir, Gece Mesaisi için de geçerli. Fazla mesai fişi yalnız yıldız kazandırınca harcanır. İngilizcede Türkçe kalan cıvata uyarıları çevrildi.
